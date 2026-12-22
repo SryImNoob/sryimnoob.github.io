@@ -1,0 +1,3760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GearCraft 2D — 齿轮与传动机关沙盒</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b45309'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fef3c7'/%3E%3C/svg%3E" />
+  <meta name="description" content="浏览器端 2D 齿轮与机械传动沙盒原型：支持精确齿形啮合、双层同轴变速箱、开口/交叉皮带、曲柄连杆滑块、铜铃八音盒与实时力学检测。" />
+  <style>
+    :root {
+      --background: #14161b;
+      --card: #1c1f26;
+      --border: #2e3340;
+      --card-border: #2e3340;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #d97706;
+      --primary-foreground: #ffffff;
+      --secondary: #262a34;
+      --secondary-foreground: #e2e8f0;
+      --success: #22c55e;
+      --error: #ef4444;
+      --card-85: rgba(28, 31, 38, 0.85);
+      --card-90: rgba(28, 31, 38, 0.90);
+      --card-95: rgba(28, 31, 38, 0.95);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not(.dark) {
+        --background: #f5f2eb;
+        --card: #fffdf8;
+        --border: #dfd6c7;
+        --card-border: #dfd6c7;
+        --foreground: #241e15;
+        --muted-foreground: #6b5e4c;
+        --primary: #b45309;
+        --primary-foreground: #ffffff;
+        --secondary: #efe9dd;
+        --secondary-foreground: #362c1f;
+        --success: #16a34a;
+        --error: #dc2626;
+        --card-85: rgba(255, 253, 248, 0.85);
+        --card-90: rgba(255, 253, 248, 0.90);
+        --card-95: rgba(255, 253, 248, 0.95);
+      }
+    }
+    html.light {
+      --background: #f5f2eb;
+      --card: #fffdf8;
+      --border: #dfd6c7;
+      --card-border: #dfd6c7;
+      --foreground: #241e15;
+      --muted-foreground: #6b5e4c;
+      --primary: #b45309;
+      --primary-foreground: #ffffff;
+      --secondary: #efe9dd;
+      --secondary-foreground: #362c1f;
+      --success: #16a34a;
+      --error: #dc2626;
+      --card-85: rgba(255, 253, 248, 0.85);
+      --card-90: rgba(255, 253, 248, 0.90);
+      --card-95: rgba(255, 253, 248, 0.95);
+    }
+
+    /* Preflight Reset */
+    *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: var(--border); }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+      user-select: none; -webkit-user-select: none;
+    }
+    h1, h2, p, ul { margin: 0; padding: 0; }
+    button, input, select { font-family: inherit; font-size: 100%; color: inherit; background: transparent; margin: 0; padding: 0; }
+    button { -webkit-appearance: button; }
+    svg { display: block; vertical-align: middle; }
+    canvas { display: block; touch-action: none; }
+    input[type="range"] { accent-color: var(--primary); }
+
+    .tool-btn { transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease; }
+    .tool-btn:active { transform: scale(0.96); }
+    .tool-item.is-active kbd { color: var(--primary-foreground); opacity: 0.82; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Accessibility */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0; }
+
+    /* Position & Z-Index */
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .inset-x-0 { left: 0; right: 0; }
+    .inset-x-4 { left: 1rem; right: 1rem; }
+    .inset-y-0 { top: 0; bottom: 0; }
+    .top-3 { top: 0.75rem; }
+    .top-1\/2 { top: 50%; }
+    .right-0 { right: 0; }
+    .right-3 { right: 0.75rem; }
+    .bottom-0 { bottom: 0; }
+    .bottom-14 { bottom: 3.5rem; }
+    .left-3 { left: 0.75rem; }
+    .-translate-y-1\/2 { transform: translateY(-50%); }
+    .z-10 { z-index: 10; }
+    .z-20 { z-index: 20; }
+    .z-30 { z-index: 30; }
+
+    /* Display & Flex/Grid (note: .hidden intentionally placed AFTER .flex/.grid) */
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .hidden { display: none; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-start { align-items: flex-start; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+    /* Sizing */
+    .w-0 { width: 0; }
+    .w-2 { width: 0.5rem; }
+    .w-4 { width: 1rem; }
+    .w-5 { width: 1.25rem; }
+    .w-6 { width: 1.5rem; }
+    .w-7 { width: 1.75rem; }
+    .w-8 { width: 2rem; }
+    .w-16 { width: 4rem; }
+    .w-72 { width: 18rem; }
+    .w-full { width: 100%; }
+    .w-screen { width: 100vw; }
+    .min-w-0 { min-width: 0; }
+    .max-w-\[220px\] { max-width: 220px; }
+    .max-w-\[calc\(100\%-120px\)\] { max-width: calc(100% - 120px); }
+    .h-1\.5 { height: 0.375rem; }
+    .h-2 { height: 0.5rem; }
+    .h-4 { height: 1rem; }
+    .h-6 { height: 1.5rem; }
+    .h-7 { height: 1.75rem; }
+    .h-8 { height: 2rem; }
+    .h-10 { height: 2.5rem; }
+    .h-12 { height: 3rem; }
+    .h-full { height: 100%; }
+    .h-screen { height: 100vh; }
+    .min-h-0 { min-height: 0; }
+
+    /* Spacing */
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-y-1 { row-gap: 0.25rem; }
+    .p-1 { padding: 0.25rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .pt-0\.5 { padding-top: 0.125rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .pl-4 { padding-left: 1rem; }
+    .my-1\.5 { margin-top: 0.375rem; margin-bottom: 0.375rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mr-0\.5 { margin-right: 0.125rem; }
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+    .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+    .space-y-3\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
+
+    /* Overflow */
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+
+    /* Borders & Radius */
+    .border { border-width: 1px; }
+    .border-t { border-top-width: 1px; }
+    .border-r { border-right-width: 1px; }
+    .border-b { border-bottom-width: 1px; }
+    .border-l { border-left-width: 1px; }
+    .border-transparent { border-color: transparent; }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    /* Backgrounds & Colors */
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--card\)\]\/85 { background-color: var(--card-85); }
+    .bg-\[var\(--card\)\]\/90 { background-color: var(--card-90); }
+    .bg-\[var\(--card\)\]\/95 { background-color: var(--card-95); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .bg-\[var\(--success\)\] { background-color: var(--success); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--error\)\] { color: var(--error); }
+    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+
+    /* Typography */
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .leading-none { line-height: 1; }
+    .leading-tight { line-height: 1.25; }
+    .leading-relaxed { line-height: 1.625; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .uppercase { text-transform: uppercase; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list-disc { list-style-type: disc; }
+
+    /* Effects, Transitions & Interactivity */
+    .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.08); }
+    .shadow-md { box-shadow: 0 4px 10px -1px rgba(0, 0, 0, 0.14), 0 2px 4px -2px rgba(0, 0, 0, 0.08); }
+    .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.12); }
+    .backdrop-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .opacity-50 { opacity: 0.5; }
+    .opacity-75 { opacity: 0.75; }
+    .cursor-pointer { cursor: pointer; }
+    .pointer-events-none { pointer-events: none; }
+    .pointer-events-auto { pointer-events: auto; }
+    .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+    .duration-150 { transition-duration: 150ms; }
+
+    /* States */
+    .hover\:bg-\[var\(--secondary\)\]:hover { background-color: var(--secondary); }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
+    .focus\:ring-1:focus { box-shadow: 0 0 0 1px var(--primary); }
+    .focus\:ring-\[var\(--primary\)\]:focus { box-shadow: 0 0 0 1px var(--primary); }
+    .disabled\:opacity-40:disabled { opacity: 0.4; cursor: default; }
+
+    /* Responsive sm: >= 640px */
+    @media (min-width: 640px) {
+      .sm\:flex { display: flex; }
+      .sm\:inline { display: inline; }
+      .sm\:hidden { display: none; }
+      .sm\:flex-initial { flex: 0 1 auto; }
+      .sm\:ml-1 { margin-left: 0.25rem; }
+      .sm\:bottom-3 { bottom: 0.75rem; }
+      .sm\:right-auto { right: auto; }
+      .sm\:max-w-md { max-width: 28rem; }
+      .sm\:inset-x-auto { left: auto; right: auto; }
+      .sm\:left-1\/2 { left: 50%; }
+      .sm\:-translate-x-1\/2 { transform: translate(-50%, -50%); }
+      .sm\:w-80 { width: 20rem; }
+    }
+
+    /* Responsive md: >= 768px */
+    @media (min-width: 768px) {
+      .md\:block { display: block; }
+      .md\:inline { display: inline; }
+      .md\:inline-flex { display: inline-flex; }
+      .md\:hidden { display: none; }
+      .md\:w-44 { width: 11rem; }
+      .md\:h-9 { height: 2.25rem; }
+      .md\:justify-start { justify-content: flex-start; }
+    }
+
+    /* Responsive lg: >= 1024px */
+    @media (min-width: 1024px) {
+      .lg\:flex { display: flex; }
+      .lg\:hidden { display: none; }
+      .lg\:static { position: static; }
+      .lg\:shadow-none { box-shadow: none; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased h-screen w-screen flex flex-col overflow-hidden text-xs">
+
+  <!-- Top Header Bar -->
+  <header class="shrink-0 h-12 px-3 flex items-center justify-between gap-2 bg-[var(--card)] border-b border-[var(--border)] z-20">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <div class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </div>
+      <div class="hidden sm:flex flex-col leading-tight min-w-0 shrink-0">
+        <h1 class="text-sm font-semibold tracking-tight truncate">GearCraft 2D</h1>
+        <span class="text-xs text-[var(--muted-foreground)] truncate">齿轮与传动机关沙盒</span>
+      </div>
+
+      <!-- Preset / Challenge Selector -->
+      <div class="flex items-center min-w-0 flex-1 sm:flex-initial sm:ml-1">
+        <label for="presetSelect" class="sr-only">选择场景或挑战</label>
+        <select id="presetSelect" class="h-8 px-2 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-[var(--primary)] w-full min-w-0 max-w-[220px] truncate">
+          <option value="showcase">展示：双活塞发条八音盒</option>
+          <option value="compound">展示：三级复合变速箱 (1:9)</option>
+          <option value="challenge1">挑战 1：逆向倍速传动</option>
+          <option value="challenge2">挑战 2：6 倍减速增扭机</option>
+          <option value="challenge3">挑战 3：双输出差速分动箱</option>
+          <option value="empty">空白工作台</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Playback & System Controls -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnPlayPause" title="运行/暂停 (Space)" class="tool-btn h-8 px-2.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium flex items-center gap-1.5 cursor-pointer">
+        <span id="playIcon">❚❚</span>
+        <span id="playLabel" class="hidden sm:inline">运行中</span>
+      </button>
+
+      <button id="btnSpeed" title="切换仿真倍速" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-mono tabular-nums cursor-pointer">
+        1.0×
+      </button>
+
+      <button id="btnTheme" title="切换浅色/深色主题" class="tool-btn h-8 w-8 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center cursor-pointer">
+        <span id="themeIcon">☀</span>
+      </button>
+
+      <button id="btnSound" title="开启/关闭铜铃音效" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center gap-1 cursor-pointer">
+        <span id="soundIcon">🔇</span>
+        <span class="hidden md:inline" id="soundLabel">静音</span>
+      </button>
+
+      <button id="btnOverlay" title="显示/隐藏转速与受力数据层" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hidden sm:flex items-center gap-1 cursor-pointer">
+        <span>数据</span>
+      </button>
+
+      <button id="btnUndo" title="撤销 (Ctrl+Z)" class="tool-btn h-8 w-8 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center cursor-pointer disabled:opacity-40" disabled>
+        ↶
+      </button>
+
+      <button id="btnReset" title="重置当前场景" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer hidden md:inline-flex items-center">
+        重置
+      </button>
+
+      <!-- Mobile Inspector Toggle -->
+      <button id="btnInspectorToggle" title="展开/收起属性面板" class="tool-btn lg:hidden h-8 px-2.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
+        属性
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Area -->
+  <main class="flex-1 min-h-0 flex relative overflow-hidden">
+
+    <!-- Left Tool Palette (Desktop Vertical / Mobile Bottom Floating) -->
+    <aside id="toolPalette" class="hidden sm:flex shrink-0 w-16 md:w-44 bg-[var(--card)] border-r border-[var(--border)] flex-col justify-between p-2 gap-2 overflow-y-auto z-10">
+      <div class="space-y-1.5">
+        <div class="hidden md:block px-1.5 pt-0.5 pb-1 text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">建造工具</div>
+
+        <button data-tool="select" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="选择 / 拖拽零件 (V)">
+          <span class="text-base leading-none w-5 text-center">↖</span>
+          <span class="hidden md:inline font-medium flex-1">选择拖拽</span>
+          <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">V</kbd>
+        </button>
+
+        <button data-tool="hand" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="手摇驱动齿轮 (H)">
+          <span class="text-base leading-none w-5 text-center">↻</span>
+          <span class="hidden md:inline font-medium flex-1">手摇测试</span>
+          <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">H</kbd>
+        </button>
+
+        <div class="my-1.5 border-t border-[var(--border)]"></div>
+
+        <button data-tool="gear" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置齿轮 (G)">
+          <span class="text-base leading-none w-5 text-center">⚙</span>
+          <span class="hidden md:inline font-medium flex-1">齿轮</span>
+          <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">G</kbd>
+        </button>
+
+        <button data-tool="motor" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置或切换电机 (M)">
+          <span class="text-base leading-none w-5 text-center">⚡</span>
+          <span class="hidden md:inline font-medium flex-1">电机</span>
+          <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">M</kbd>
+        </button>
+
+        <button data-tool="belt" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="连接皮带 (B)">
+          <span class="text-base leading-none w-5 text-center">∞</span>
+          <span class="hidden md:inline font-medium flex-1">传动皮带</span>
+          <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">B</kbd>
+        </button>
+
+        <button data-tool="piston" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="曲柄连杆活塞 (P)">
+          <span class="text-base leading-none w-5 text-center">⫯</span>
+          <span class="hidden md:inline font-medium flex-1">曲柄活塞</span>
+          <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">P</kbd>
+        </button>
+
+        <button data-tool="chime" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置铜铃音叉 (C)">
+          <span class="text-base leading-none w-5 text-center">♪</span>
+          <span class="hidden md:inline font-medium flex-1">铜铃音叉</span>
+          <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">C</kbd>
+        </button>
+
+        <div class="my-1.5 border-t border-[var(--border)]"></div>
+
+        <button data-tool="delete" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="删除零件 (X)">
+          <span class="text-base leading-none w-5 text-center">✕</span>
+          <span class="hidden md:inline font-medium flex-1">删除</span>
+          <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">X</kbd>
+        </button>
+      </div>
+
+      <!-- Quick Placement Settings (Teeth & Layer) -->
+      <div id="placeOptions" class="hidden md:block pt-2 border-t border-[var(--border)] space-y-2.5">
+        <div>
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mb-1">
+            <span>新建齿数</span>
+            <span id="lblPlaceTeeth" class="font-mono font-semibold text-[var(--foreground)]">16T</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1" id="teethButtons">
+            <button data-teeth="8" class="teeth-opt h-7 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">8</button>
+            <button data-teeth="12" class="teeth-opt h-7 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">12</button>
+            <button data-teeth="16" class="teeth-opt h-7 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">16</button>
+            <button data-teeth="20" class="teeth-opt h-7 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">20</button>
+            <button data-teeth="24" class="teeth-opt h-7 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">24</button>
+            <button data-teeth="32" class="teeth-opt h-7 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">32</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mb-1">
+            <span>装配图层</span>
+            <span class="text-xs opacity-75">Q 切换</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1">
+            <button data-layer="0" class="layer-opt h-7 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">底盘 A</button>
+            <button data-layer="1" class="layer-opt h-7 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">表层 B</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Canvas Container -->
+    <section id="canvasWrap" class="flex-1 min-w-0 relative overflow-hidden">
+      <canvas id="simCanvas" class="w-full h-full"></canvas>
+
+      <!-- Challenge Banner (Shown only in Challenge Presets) -->
+      <div id="challengeBanner" class="hidden absolute top-3 left-3 right-3 sm:right-auto sm:max-w-md bg-[var(--card)]/95 backdrop-blur border border-[var(--border)] rounded-lg px-3.5 py-2.5 shadow-md z-10">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="challengeTitle" class="font-semibold text-[var(--foreground)] text-xs"></span>
+              <span id="challengeBadge" class="px-1.5 py-0.5 rounded text-xs font-mono bg-[var(--secondary)] text-[var(--secondary-foreground)]">进行中</span>
+            </div>
+            <p id="challengeDesc" class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+        <div id="challengeProgressWrap" class="mt-2 h-1.5 w-full rounded-full bg-[var(--secondary)] overflow-hidden">
+          <div id="challengeProgressBar" class="h-full w-0 bg-[var(--success)] transition-all duration-150"></div>
+        </div>
+      </div>
+
+      <!-- Victory Banner -->
+      <div id="victoryModal" class="hidden absolute inset-x-4 top-1/2 -translate-y-1/2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-80 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-xl z-30 text-center space-y-3">
+        <div class="text-2xl">🏆</div>
+        <div>
+          <h2 class="text-sm font-bold text-[var(--foreground)]">传动目标达成！</h2>
+          <p id="victoryStats" class="text-xs text-[var(--muted-foreground)] mt-1"></p>
+        </div>
+        <div class="flex items-center justify-center gap-2 pt-1">
+          <button id="btnVictoryStay" class="tool-btn h-8 px-3 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">继续改造</button>
+          <button id="btnVictoryNext" class="tool-btn h-8 px-3 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">下一挑战 →</button>
+        </div>
+      </div>
+
+      <!-- Status / Conflict Pill + Active Hint -->
+      <div class="absolute bottom-14 sm:bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none z-10 max-w-[calc(100%-120px)]">
+        <div id="statusBadge" class="pointer-events-auto px-2.5 py-1 rounded-full bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 shadow-sm">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+          <span id="statusText">系统运转平稳</span>
+        </div>
+        <div id="toolHintPill" class="hidden sm:flex px-2.5 py-1 rounded-full bg-[var(--card)]/85 backdrop-blur border border-[var(--border)] text-xs text-[var(--muted-foreground)] shadow-sm">
+          拖动画布空白处平移，滚轮缩放
+        </div>
+      </div>
+
+      <!-- Camera Micro Controls -->
+      <div class="absolute bottom-14 sm:bottom-3 right-3 flex items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-1 shadow-sm z-10">
+        <button id="btnZoomOut" title="缩小" class="w-7 h-7 rounded hover:bg-[var(--secondary)] flex items-center justify-center font-mono text-sm cursor-pointer">−</button>
+        <button id="btnFitView" title="居中适配画面" class="h-7 px-2 rounded hover:bg-[var(--secondary)] text-xs font-mono tabular-nums cursor-pointer">100%</button>
+        <button id="btnZoomIn" title="放大" class="w-7 h-7 rounded hover:bg-[var(--secondary)] flex items-center justify-center font-mono text-sm cursor-pointer">+</button>
+      </div>
+
+      <!-- Compact Teeth & Layer Picker for Narrow Screens (< md) -->
+      <div id="compactGearBar" class="hidden md:hidden absolute top-3 left-3 right-3 bg-[var(--card)]/95 backdrop-blur border border-[var(--border)] rounded-lg px-2.5 py-1.5 shadow-md z-10 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <div class="flex items-center gap-1 shrink-0">
+          <span class="text-xs text-[var(--muted-foreground)] mr-0.5">齿数</span>
+          <button data-teeth="8" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">8</button>
+          <button data-teeth="12" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">12</button>
+          <button data-teeth="16" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">16</button>
+          <button data-teeth="20" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">20</button>
+          <button data-teeth="24" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">24</button>
+          <button data-teeth="32" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">32</button>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button data-layer="0" class="layer-opt h-6 px-2 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">层 A</button>
+          <button data-layer="1" class="layer-opt h-6 px-2 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">层 B</button>
+        </div>
+      </div>
+
+      <!-- Mobile Bottom Tool Strip -->
+      <nav id="mobileToolbar" class="sm:hidden absolute bottom-0 inset-x-0 h-12 bg-[var(--card)] border-t border-[var(--border)] flex items-center gap-1 px-2 overflow-x-auto no-scrollbar z-20">
+        <button data-tool="select" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">↖ 选</button>
+        <button data-tool="hand" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">↻ 摇</button>
+        <button data-tool="gear" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">⚙ 齿轮</button>
+        <button data-tool="motor" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">⚡ 电机</button>
+        <button data-tool="belt" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">∞ 皮带</button>
+        <button data-tool="piston" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">⫯ 活塞</button>
+        <button data-tool="chime" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">♪ 音铃</button>
+        <button data-tool="delete" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">✕ 删</button>
+      </nav>
+    </section>
+
+    <!-- Right Inspector Panel -->
+    <aside id="inspectorPanel" class="hidden lg:flex shrink-0 w-72 bg-[var(--card)] border-l border-[var(--border)] flex-col overflow-y-auto z-20 absolute lg:static inset-y-0 right-0 shadow-xl lg:shadow-none">
+      <div class="px-3.5 py-2.5 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+        <span id="inspectorTitle" class="font-semibold text-xs text-[var(--foreground)]">工作台总览</span>
+        <button id="btnCloseInspector" class="lg:hidden w-6 h-6 rounded hover:bg-[var(--secondary)] flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div id="inspectorBody" class="p-3.5 space-y-3.5 text-xs flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTS & MECHANICAL PARAMETERS
+    // =========================================================================
+    const MODULE = 7.4;                 // Standard gear module (pitch diameter = MODULE * teeth)
+    const MESH_TOL = 4.5;               // Distance tolerance for meshing (px)
+    const COAX_TOL = 7.0;               // Distance tolerance for coaxial shafts (px)
+    const SNAP_MESH_RANGE = 30;         // Magnetic orbit snap range (px)
+    const SNAP_COAX_RANGE = 24;         // Magnetic coaxial snap range (px)
+    const GRID_SIZE = 20;               // Pegboard hole spacing (px)
+    const TEETH_OPTIONS = [8, 12, 16, 20, 24, 32];
+    const CHIME_NOTES = [
+      { name: 'C5', freq: 523.25, color: '#e5a93c' },
+      { name: 'D5', freq: 587.33, color: '#e09338' },
+      { name: 'E5', freq: 659.25, color: '#d97b38' },
+      { name: 'G5', freq: 783.99, color: '#cf6844' },
+      { name: 'A5', freq: 880.00, color: '#c45b58' },
+      { name: 'C6', freq: 1046.50, color: '#d8a84e' },
+      { name: 'D6', freq: 1174.66, color: '#e3b95c' },
+      { name: 'E6', freq: 1318.51, color: '#edc86e' }
+    ];
+
+    function pitchRadius(teeth) {
+      return (MODULE * teeth) / 2;
+    }
+    function pulleyRadius(teeth) {
+      return pitchRadius(teeth) * 0.64;
+    }
+    function rpmToRad(rpm) {
+      return (rpm * 2 * Math.PI) / 60;
+    }
+    function radToRpm(rad) {
+      return (rad * 60) / (2 * Math.PI);
+    }
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+    function normalizeAngle(a) {
+      while (a > Math.PI) a -= 2 * Math.PI;
+      while (a < -Math.PI) a += 2 * Math.PI;
+      return a;
+    }
+
+    // =========================================================================
+    // 2. THEME-AWARE WORKSHOP PALETTE (Synced with Antigravity Light/Dark)
+    // =========================================================================
+    let palette = {};
+    function isLightTheme() {
+      if (document.documentElement.classList.contains('light')) return true;
+      if (document.documentElement.classList.contains('dark')) return false;
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+      if (bg) {
+        const m = bg.match(/\d+/g);
+        if (m && m.length >= 3) {
+          const lum = (0.299 * +m[0] + 0.587 * +m[1] + 0.114 * +m[2]) / 255;
+          return lum > 0.55;
+        }
+      }
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    }
+
+    function updateCanvasTheme() {
+      const light = isLightTheme();
+      if (light) {
+        palette = {
+          light: true,
+          boardBg: '#f3efe6',
+          boardVignette: 'rgba(130, 112, 82, 0.12)',
+          pegDot: 'rgba(120, 102, 74, 0.24)',
+          pegCross: 'rgba(120, 102, 74, 0.10)',
+          shadow: 'rgba(42, 32, 18, 0.22)',
+          shadowHigh: 'rgba(32, 24, 14, 0.30)',
+          // Layer 0: Warm machined brass
+          brassOuter: '#d7a444',
+          brassMid: '#b98229',
+          brassInner: '#e7be6a',
+          brassStroke: '#734d11',
+          // Layer 1: Brushed anodized steel
+          steelOuter: '#7395ad',
+          steelMid: '#517187',
+          steelInner: '#9ab7cb',
+          steelStroke: '#2b4354',
+          // Motor copper
+          motorCore: '#c86032',
+          motorGlow: '#ea7a3d',
+          motorRing: '#823414',
+          // Target dynamo
+          targetRing: '#1b8a5a',
+          targetMatch: '#15803d',
+          targetGlow: 'rgba(22, 163, 74, 0.35)',
+          // Jammed
+          jamStroke: '#dc2626',
+          jamFill: 'rgba(220, 38, 38, 0.18)',
+          // Belt
+          beltOuter: '#2d2c2b',
+          beltInner: '#474543',
+          beltRib: '#8c8377',
+          // Piston / Rod
+          railFill: '#dcd4c5',
+          railSlot: '#9c9282',
+          railStroke: '#6d6456',
+          rodFill: '#8d9ba6',
+          rodStroke: '#3c4852',
+          sliderFill: '#cf9b3c',
+          sliderStroke: '#6c4910',
+          // Selection & Snap
+          selectRing: '#2563eb',
+          snapMesh: '#16a34a',
+          snapCoax: '#0284c7',
+          snapBad: '#dc2626',
+          // Overlay Text
+          labelBg: 'rgba(255, 252, 245, 0.90)',
+          labelBorder: 'rgba(120, 102, 74, 0.35)',
+          labelText: '#2c2419',
+          mutedText: '#695c48'
+        };
+      } else {
+        palette = {
+          light: false,
+          boardBg: '#17191e',
+          boardVignette: 'rgba(0, 0, 0, 0.38)',
+          pegDot: 'rgba(166, 178, 198, 0.16)',
+          pegCross: 'rgba(166, 178, 198, 0.06)',
+          shadow: 'rgba(0, 0, 0, 0.45)',
+          shadowHigh: 'rgba(0, 0, 0, 0.62)',
+          // Layer 0: Warm machined brass
+          brassOuter: '#cfa048',
+          brassMid: '#9a6d24',
+          brassInner: '#e4be6c',
+          brassStroke: '#573a0d',
+          // Layer 1: Brushed steel-slate
+          steelOuter: '#7ba1ba',
+          steelMid: '#4e7189',
+          steelInner: '#a3c4d9',
+          steelStroke: '#253c4d',
+          // Motor copper
+          motorCore: '#cf6634',
+          motorGlow: '#f28b4b',
+          motorRing: '#692a0e',
+          // Target dynamo
+          targetRing: '#22c55e',
+          targetMatch: '#4ade80',
+          targetGlow: 'rgba(74, 222, 128, 0.32)',
+          // Jammed
+          jamStroke: '#ef4444',
+          jamFill: 'rgba(239, 68, 68, 0.22)',
+          // Belt
+          beltOuter: '#121316',
+          beltInner: '#2a2d33',
+          beltRib: '#707784',
+          // Piston / Rod
+          railFill: '#282d36',
+          railSlot: '#111419',
+          railStroke: '#4c5566',
+          rodFill: '#8b99a8',
+          rodStroke: '#2c3540',
+          sliderFill: '#d4a348',
+          sliderStroke: '#593d0e',
+          // Selection & Snap
+          selectRing: '#60a5fa',
+          snapMesh: '#4ade80',
+          snapCoax: '#38bdf8',
+          snapBad: '#f87171',
+          // Overlay Text
+          labelBg: 'rgba(22, 25, 31, 0.90)',
+          labelBorder: 'rgba(148, 163, 184, 0.28)',
+          labelText: '#f1f5f9',
+          mutedText: '#94a3b8'
+        };
+      }
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO SYNTHESIZER (Tuned Brass Chimes + Tactile Clicks)
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = false;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          try { audioCtx = new AC(); } catch (_) {}
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playChimeSound(freq, velocity = 0.8) {
+      if (!soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const gain = audioCtx.createGain();
+        const masterVol = clamp(0.14 * velocity, 0.04, 0.22);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(masterVol, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+        gain.connect(audioCtx.destination);
+
+        // Fundamental
+        const osc1 = audioCtx.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc1.connect(gain);
+        osc1.start(now);
+        osc1.stop(now + 1.4);
+
+        // Metallic bell partial (2.756x)
+        const gain2 = audioCtx.createGain();
+        gain2.gain.setValueAtTime(0.0001, now);
+        gain2.gain.exponentialRampToValueAtTime(masterVol * 0.28, now + 0.004);
+        gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+        gain2.connect(audioCtx.destination);
+
+        const osc2 = audioCtx.createOscillator();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2.756, now);
+        osc2.connect(gain2);
+        osc2.start(now);
+        osc2.stop(now + 0.45);
+      } catch (_) {}
+    }
+
+    function playSnapClick(pitch = 620) {
+      if (!soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 0.5, now + 0.035);
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      } catch (_) {}
+    }
+
+    function playVictoryChord() {
+      if (!soundEnabled) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        setTimeout(() => playChimeSound(f, 0.9), idx * 95);
+      });
+    }
+
+    // =========================================================================
+    // 4. SIMULATION STATE
+    // =========================================================================
+    let nextId = 1;
+    const state = {
+      gears: [],     // { id, x, y, teeth, layer, angle, omega, torque, isMotor, motorRpm, motorTorque, isTarget, targetRpm, locked, hasPin, pinAngle, jammed, jamReason, relRatio, compId }
+      belts: [],     // { id, gearA, gearB, crossed, offset, jammed }
+      pistons: [],   // { id, gearId, crankRatio, crankOffset, railX, railY, railAngle, rodLength, side, sliderPos, sliderVel, headX, headY, pinX, pinY }
+      chimes: [],    // { id, x, y, noteIdx, ringEnergy, lastHitTime }
+      particles: [], // Visual sparks & soundwave ripples
+      edges: [],     // Computed edges { a, b, type: 'mesh'|'coaxial'|'belt', ratio, conflict }
+      overlaps: [],  // Same-layer overlapping gear pairs
+      systemJammed: false,
+      jamMessages: [],
+      presetId: 'showcase',
+      challenge: null,
+      challengeHoldTime: 0,
+      challengeWon: false
+    };
+
+    const ui = {
+      tool: 'select',       // select | hand | gear | motor | belt | piston | chime | delete
+      placeTeeth: 16,
+      placeLayer: 0,
+      placeRailAngle: 0,
+      placeNoteIdx: 0,
+      running: true,
+      speedMult: 1.0,
+      showOverlay: true,
+      selected: null,       // { type: 'gear'|'belt'|'piston'|'chime', id }
+      beltStartGearId: null,
+      pistonStartGearId: null,
+      handCrank: { active: false, gearId: null, lastPointerAngle: 0, omega: 0 },
+      drag: null,           // { type, id, offsetX, offsetY, moved }
+      pan: null,            // { startX, startY, camX, camY }
+      mouseWorld: { x: 0, y: 0 },
+      mouseScreen: { x: 0, y: 0 },
+      pointerInside: false,
+      altKey: false
+    };
+
+    const cam = { x: 0, y: 0, zoom: 1.0 };
+    const history = [];
+    const MAX_HISTORY = 40;
+
+    // =========================================================================
+    // 5. UNDO HISTORY SERIALIZATION
+    // =========================================================================
+    function snapshotState() {
+      return JSON.stringify({
+        gears: state.gears.map(g => ({
+          id: g.id, x: g.x, y: g.y, teeth: g.teeth, layer: g.layer, angle: g.angle,
+          isMotor: g.isMotor, motorRpm: g.motorRpm, motorTorque: g.motorTorque,
+          isTarget: g.isTarget, targetRpm: g.targetRpm, locked: g.locked,
+          hasPin: g.hasPin, pinAngle: g.pinAngle
+        })),
+        belts: state.belts.map(b => ({ id: b.id, gearA: b.gearA, gearB: b.gearB, crossed: b.crossed })),
+        pistons: state.pistons.map(p => ({
+          id: p.id, gearId: p.gearId, crankRatio: p.crankRatio, crankOffset: p.crankOffset,
+          railX: p.railX, railY: p.railY, railAngle: p.railAngle, rodLength: p.rodLength, side: p.side
+        })),
+        chimes: state.chimes.map(c => ({ id: c.id, x: c.x, y: c.y, noteIdx: c.noteIdx }))
+      });
+    }
+
+    function pushHistory() {
+      history.push(snapshotState());
+      if (history.length > MAX_HISTORY) history.shift();
+      document.getElementById('btnUndo').disabled = history.length === 0;
+    }
+
+    function undo() {
+      if (history.length === 0) return;
+      const snap = JSON.parse(history.pop());
+      state.gears = snap.gears.map(g => ({
+        ...g, omega: 0, torque: 0, jammed: false, jamReason: '', relRatio: 0, compId: -1
+      }));
+      state.belts = snap.belts.map(b => ({ ...b, offset: 0, jammed: false }));
+      state.pistons = snap.pistons.map(p => ({ ...p, sliderPos: 0, sliderVel: 0, headX: p.railX, headY: p.railY, pinX: 0, pinY: 0 }));
+      state.chimes = snap.chimes.map(c => ({ ...c, ringEnergy: 0, lastHitTime: -10 }));
+      ui.selected = null;
+      ui.beltStartGearId = null;
+      ui.pistonStartGearId = null;
+      rebuildTopology(true);
+      updateInspector();
+      document.getElementById('btnUndo').disabled = history.length === 0;
+    }
+
+    // =========================================================================
+    // 6. ENTITY HELPERS
+    // =========================================================================
+    function getGear(id) { return state.gears.find(g => g.id === id); }
+    function getBelt(id) { return state.belts.find(b => b.id === id); }
+    function getPiston(id) { return state.pistons.find(p => p.id === id); }
+    function getChime(id) { return state.chimes.find(c => c.id === id); }
+
+    function addGear(x, y, teeth, opts = {}) {
+      const g = {
+        id: nextId++,
+        x, y,
+        teeth,
+        layer: opts.layer ?? 0,
+        angle: opts.angle ?? 0,
+        omega: 0,
+        torque: 0,
+        isMotor: !!opts.isMotor,
+        motorRpm: opts.motorRpm ?? 30,
+        motorTorque: opts.motorTorque ?? 10,
+        isTarget: !!opts.isTarget,
+        targetRpm: opts.targetRpm ?? 0,
+        locked: !!opts.locked,
+        hasPin: !!opts.hasPin,
+        pinAngle: opts.pinAngle ?? 0,
+        jammed: false,
+        jamReason: '',
+        relRatio: 0,
+        compId: -1
+      };
+      state.gears.push(g);
+      return g;
+    }
+
+    function addBelt(gearAId, gearBId, crossed = false) {
+      if (gearAId === gearBId) return null;
+      // Avoid duplicate belt between same pair
+      const exists = state.belts.find(b =>
+        (b.gearA === gearAId && b.gearB === gearBId) ||
+        (b.gearA === gearBId && b.gearB === gearAId)
+      );
+      if (exists) {
+        exists.crossed = !exists.crossed;
+        return exists;
+      }
+      const b = { id: nextId++, gearA: gearAId, gearB: gearBId, crossed, offset: 0, jammed: false };
+      state.belts.push(b);
+      return b;
+    }
+
+    function computeAutoRod(gear, crankRatio, railX, railY, railAngle) {
+      const r = pitchRadius(gear.teeth) * crankRatio;
+      const ux = Math.cos(railAngle), uy = Math.sin(railAngle);
+      const nx = -uy, ny = ux;
+      const dx = gear.x - railX, dy = gear.y - railY;
+      const hCenter = dx * nx + dy * ny;
+      const hMax = Math.abs(hCenter) + r;
+      const dist = Math.hypot(dx, dy);
+      const rodLength = Math.max(dist, hMax + 26, r + 42);
+      // Choose side (+1 or -1) so piston centers near railX, railY
+      const pParCenter = dx * ux + dy * uy;
+      const side = pParCenter <= 0 ? 1 : -1;
+      return { rodLength, side };
+    }
+
+    function addPiston(gearId, railX, railY, railAngle = 0, crankRatio = 0.60, crankOffset = 0) {
+      const g = getGear(gearId);
+      if (!g) return null;
+      const { rodLength, side } = computeAutoRod(g, crankRatio, railX, railY, railAngle);
+      const p = {
+        id: nextId++,
+        gearId,
+        crankRatio,
+        crankOffset,
+        railX, railY,
+        railAngle,
+        rodLength,
+        side,
+        sliderPos: 0,
+        sliderVel: 0,
+        headX: railX,
+        headY: railY,
+        pinX: g.x,
+        pinY: g.y
+      };
+      state.pistons.push(p);
+      return p;
+    }
+
+    function addChime(x, y, noteIdx = 0) {
+      const c = {
+        id: nextId++,
+        x, y,
+        noteIdx: noteIdx % CHIME_NOTES.length,
+        ringEnergy: 0,
+        lastHitTime: -10
+      };
+      state.chimes.push(c);
+      return c;
+    }
+
+    function deleteEntity(type, id) {
+      if (type === 'gear') {
+        const g = getGear(id);
+        if (!g || g.locked) return false;
+        pushHistory();
+        state.gears = state.gears.filter(x => x.id !== id);
+        state.belts = state.belts.filter(b => b.gearA !== id && b.gearB !== id);
+        state.pistons = state.pistons.filter(p => p.gearId !== id);
+      } else if (type === 'belt') {
+        pushHistory();
+        state.belts = state.belts.filter(b => b.id !== id);
+      } else if (type === 'piston') {
+        pushHistory();
+        state.pistons = state.pistons.filter(p => p.id !== id);
+      } else if (type === 'chime') {
+        pushHistory();
+        state.chimes = state.chimes.filter(c => c.id !== id);
+      } else {
+        return false;
+      }
+      if (ui.selected && ui.selected.type === type && ui.selected.id === id) {
+        ui.selected = null;
+      }
+      rebuildTopology(true);
+      updateInspector();
+      return true;
+    }
+
+    // =========================================================================
+    // 7. MAGNETIC MESHING & COAXIAL SNAPPING ENGINE
+    // =========================================================================
+    function findSnapPosition(rawX, rawY, teeth, layer, excludeId = null) {
+      const R = pitchRadius(teeth);
+      let bestCoax = null;
+      let bestCoaxDist = SNAP_COAX_RANGE;
+
+      // 1) Coaxial snap to gear on opposite layer
+      for (const other of state.gears) {
+        if (other.id === excludeId) continue;
+        if (other.layer !== layer) {
+          const d = Math.hypot(rawX - other.x, rawY - other.y);
+          if (d < bestCoaxDist) {
+            // Ensure no gear on OUR layer already occupies this exact axle
+            const occupied = state.gears.some(g => g.id !== excludeId && g.layer === layer && Math.hypot(g.x - other.x, g.y - other.y) < COAX_TOL);
+            if (!occupied) {
+              bestCoaxDist = d;
+              bestCoax = other;
+            }
+          }
+        }
+      }
+      if (bestCoax) {
+        const overlap = checkSameLayerOverlap(bestCoax.x, bestCoax.y, R, layer, excludeId);
+        return {
+          x: bestCoax.x,
+          y: bestCoax.y,
+          kind: overlap ? 'overlap' : 'coaxial',
+          target: bestCoax,
+          label: overlap ? '同层重叠!' : '同轴锁定 (共享转速)'
+        };
+      }
+
+      // 2) Dual-mesh circle-circle intersection snap (same layer)
+      const sameLayer = state.gears.filter(g => g.id !== excludeId && g.layer === layer);
+      let bestDual = null;
+      let bestDualDist = 26;
+      for (let i = 0; i < sameLayer.length; i++) {
+        for (let j = i + 1; j < sameLayer.length; j++) {
+          const A = sameLayer[i], B = sameLayer[j];
+          const rA = pitchRadius(A.teeth) + R;
+          const rB = pitchRadius(B.teeth) + R;
+          const dx = B.x - A.x, dy = B.y - A.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 1e-3 || d > rA + rB || d < Math.abs(rA - rB)) continue;
+          const a = (rA * rA - rB * rB + d * d) / (2 * d);
+          const hSq = rA * rA - a * a;
+          if (hSq < 0) continue;
+          const h = Math.sqrt(hSq);
+          const mx = A.x + (a * dx) / d;
+          const my = A.y + (a * dy) / d;
+          const rx = (-dy * h) / d;
+          const ry = (dx * h) / d;
+          const candidates = [
+            { x: mx + rx, y: my + ry },
+            { x: mx - rx, y: my - ry }
+          ];
+          for (const c of candidates) {
+            const cd = Math.hypot(rawX - c.x, rawY - c.y);
+            if (cd < bestDualDist && !checkSameLayerOverlap(c.x, c.y, R, layer, excludeId)) {
+              bestDualDist = cd;
+              // Check if A and B already mesh directly (triangle = odd cycle jam!)
+              const abDist = Math.hypot(B.x - A.x, B.y - A.y);
+              const abMesh = Math.abs(abDist - (pitchRadius(A.teeth) + pitchRadius(B.teeth))) <= MESH_TOL;
+              bestDual = {
+                x: c.x, y: c.y,
+                kind: abMesh ? 'warn' : 'mesh',
+                targets: [A, B],
+                label: abMesh ? '⚠ 三角奇环将卡死' : '✓ 双重啮合'
+              };
+            }
+          }
+        }
+      }
+      if (bestDual) return bestDual;
+
+      // 3) Single-gear orbital meshing snap
+      let bestMesh = null;
+      let bestMeshErr = SNAP_MESH_RANGE;
+      for (const other of sameLayer) {
+        const targetDist = pitchRadius(other.teeth) + R;
+        const d = Math.hypot(rawX - other.x, rawY - other.y);
+        const err = Math.abs(d - targetDist);
+        if (err < bestMeshErr && d > 1) {
+          let ang = Math.atan2(rawY - other.y, rawX - other.x);
+          // Subtle 15-degree angular detent when Alt is not held
+          if (!ui.altKey) {
+            const step = Math.PI / 12; // 15 deg
+            const nearest = Math.round(ang / step) * step;
+            if (Math.abs(ang - nearest) < 0.085) ang = nearest;
+          }
+          const sx = other.x + Math.cos(ang) * targetDist;
+          const sy = other.y + Math.sin(ang) * targetDist;
+          if (!checkSameLayerOverlap(sx, sy, R, layer, excludeId)) {
+            bestMeshErr = err;
+            const ratio = other.teeth / teeth;
+            const ratioStr = ratio >= 1 ? `1:${ratio.toFixed(2).replace(/\.00$/, '')}` : `${(1 / ratio).toFixed(2).replace(/\.00$/, '')}:1`;
+            bestMesh = {
+              x: sx, y: sy,
+              kind: 'mesh',
+              target: other,
+              label: `啮合 (${other.teeth}T→${teeth}T · 速比 ${ratioStr})`
+            };
+          }
+        }
+      }
+      if (bestMesh) return bestMesh;
+
+      // 4) Free pegboard placement (gentle grid snap unless Alt held)
+      const fx = ui.altKey ? rawX : Math.round(rawX / GRID_SIZE) * GRID_SIZE;
+      const fy = ui.altKey ? rawY : Math.round(rawY / GRID_SIZE) * GRID_SIZE;
+      const overlap = checkSameLayerOverlap(fx, fy, R, layer, excludeId);
+      return {
+        x: fx, y: fy,
+        kind: overlap ? 'overlap' : 'free',
+        target: null,
+        label: overlap ? '⚠ 齿轮重叠' : ''
+      };
+    }
+
+    function checkSameLayerOverlap(x, y, R, layer, excludeId = null) {
+      for (const other of state.gears) {
+        if (other.id === excludeId || other.layer !== layer) continue;
+        const minDist = R + pitchRadius(other.teeth) - MESH_TOL;
+        if (Math.hypot(x - other.x, y - other.y) < minDist) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 8. CONSTRAINT-GRAPH KINEMATIC & TORQUE SOLVER
+    // =========================================================================
+    const compData = []; // { rootId, gearIds, jammed, reason, baseOmega, rootTorque }
+
+    function rebuildTopology(syncPhases = false) {
+      state.edges = [];
+      state.overlaps = [];
+      state.systemJammed = false;
+      state.jamMessages = [];
+      compData.length = 0;
+
+      const adj = new Map();
+      for (const g of state.gears) {
+        g.jammed = false;
+        g.jamReason = '';
+        g.omega = 0;
+        g.torque = 0;
+        g.relRatio = 0;
+        g.compId = -1;
+        adj.set(g.id, []);
+      }
+
+      // 1) Detect same-layer mesh & overlap + cross-layer coaxial shafts
+      for (let i = 0; i < state.gears.length; i++) {
+        for (let j = i + 1; j < state.gears.length; j++) {
+          const A = state.gears[i], B = state.gears[j];
+          const d = Math.hypot(B.x - A.x, B.y - A.y);
+          if (A.layer === B.layer) {
+            const sumR = pitchRadius(A.teeth) + pitchRadius(B.teeth);
+            if (d < sumR - MESH_TOL) {
+              state.overlaps.push([A.id, B.id]);
+              A.jammed = true; B.jammed = true;
+              A.jamReason = '同层齿轮重叠'; B.jamReason = '同层齿轮重叠';
+            } else if (Math.abs(d - sumR) <= MESH_TOL) {
+              const edge = { a: A.id, b: B.id, type: 'mesh', conflict: false };
+              state.edges.push(edge);
+              adj.get(A.id).push({ to: B.id, ratio: -(A.teeth / B.teeth), type: 'mesh', edge });
+              adj.get(B.id).push({ to: A.id, ratio: -(B.teeth / A.teeth), type: 'mesh', edge });
+            }
+          } else {
+            if (d <= COAX_TOL) {
+              const edge = { a: A.id, b: B.id, type: 'coaxial', conflict: false };
+              state.edges.push(edge);
+              adj.get(A.id).push({ to: B.id, ratio: 1.0, type: 'coaxial', edge });
+              adj.get(B.id).push({ to: A.id, ratio: 1.0, type: 'coaxial', edge });
+            }
+          }
+        }
+      }
+
+      // 2) Add Belt edges
+      for (const b of state.belts) {
+        b.jammed = false;
+        const A = getGear(b.gearA), B = getGear(b.gearB);
+        if (!A || !B) continue;
+        const sign = b.crossed ? -1 : 1;
+        const edge = { a: A.id, b: B.id, type: 'belt', beltId: b.id, conflict: false };
+        state.edges.push(edge);
+        adj.get(A.id).push({ to: B.id, ratio: sign * (A.teeth / B.teeth), type: 'belt', edge });
+        adj.get(B.id).push({ to: A.id, ratio: sign * (B.teeth / A.teeth), type: 'belt', edge });
+      }
+
+      // 3) BFS connected components
+      const visited = new Set();
+      let cid = 0;
+
+      for (const startGear of state.gears) {
+        if (visited.has(startGear.id)) continue;
+
+        // First collect all nodes in this component
+        const members = [];
+        const qScan = [startGear.id];
+        visited.add(startGear.id);
+        while (qScan.length > 0) {
+          const cur = qScan.shift();
+          members.push(cur);
+          for (const nb of adj.get(cur)) {
+            if (!visited.has(nb.to)) {
+              visited.add(nb.to);
+              qScan.push(nb.to);
+            }
+          }
+        }
+
+        // Choose preferred root: motor first, else first member
+        const memberGears = members.map(id => getGear(id));
+        const root = memberGears.find(g => g.isMotor) || memberGears[0];
+
+        const rel = new Map();
+        rel.set(root.id, 1.0);
+        let jammed = memberGears.some(g => g.jammed);
+        let jamReason = jammed ? '同层齿轮重叠' : '';
+
+        // BFS to compute relative speed ratios and align meshing tooth phases
+        const q = [root.id];
+        const phaseVisited = new Set([root.id]);
+
+        while (q.length > 0) {
+          const uId = q.shift();
+          const u = getGear(uId);
+          const uRel = rel.get(uId);
+
+          for (const nb of adj.get(uId)) {
+            const expectedRel = uRel * nb.ratio;
+            if (!rel.has(nb.to)) {
+              rel.set(nb.to, expectedRel);
+              q.push(nb.to);
+
+              // Exact tooth phase sync along meshing edges so teeth interlock cleanly
+              if (syncPhases && nb.type === 'mesh' && !phaseVisited.has(nb.to)) {
+                phaseVisited.add(nb.to);
+                const v = getGear(nb.to);
+                const phi = Math.atan2(v.y - u.y, v.x - u.x);
+                const ideal = phi + Math.PI - (Math.PI - u.teeth * (phi - u.angle)) / v.teeth;
+                const pitchAngle = (2 * Math.PI) / v.teeth;
+                let diff = (ideal - v.angle) % pitchAngle;
+                if (diff > pitchAngle / 2) diff -= pitchAngle;
+                if (diff < -pitchAngle / 2) diff += pitchAngle;
+                v.angle += diff;
+              }
+            } else {
+              const existingRel = rel.get(nb.to);
+              if (Math.abs(existingRel - expectedRel) > 1e-3) {
+                jammed = true;
+                jamReason = nb.type === 'mesh' ? '传动比/转向冲突（奇环卡死）' : '多路径速比冲突';
+                nb.edge.conflict = true;
+                if (nb.edge.beltId) {
+                  const beltObj = getBelt(nb.edge.beltId);
+                  if (beltObj) beltObj.jammed = true;
+                }
+              }
+            }
+          }
+        }
+
+        // Check motors in component
+        const motors = memberGears.filter(g => g.isMotor);
+        let baseOmega = 0;
+        let rootTorque = 0;
+
+        if (!jammed && motors.length > 0) {
+          const firstBase = rpmToRad(motors[0].motorRpm) / rel.get(motors[0].id);
+          for (const m of motors) {
+            const mBase = rpmToRad(m.motorRpm) / rel.get(m.id);
+            if (Math.abs(radToRpm(mBase - firstBase)) > 0.6) {
+              jammed = true;
+              jamReason = '多电机转速或转向冲突';
+              break;
+            }
+            rootTorque += m.motorTorque * Math.abs(rel.get(m.id));
+          }
+          if (!jammed) baseOmega = firstBase;
+        }
+
+        for (const g of memberGears) {
+          g.compId = cid;
+          g.relRatio = rel.get(g.id) ?? 0;
+          if (jammed) {
+            g.jammed = true;
+            g.jamReason = g.jamReason || jamReason;
+            g.omega = 0;
+            g.torque = 0;
+          } else {
+            g.omega = baseOmega * g.relRatio;
+            g.torque = (Math.abs(g.relRatio) > 1e-6 && rootTorque > 0)
+              ? rootTorque / Math.abs(g.relRatio)
+              : 0;
+          }
+        }
+
+        if (jammed) {
+          state.systemJammed = true;
+          if (jamReason && !state.jamMessages.includes(jamReason)) {
+            state.jamMessages.push(jamReason);
+          }
+        }
+
+        compData.push({
+          id: cid,
+          rootId: root.id,
+          gearIds: members,
+          jammed,
+          reason: jamReason,
+          baseOmega,
+          rootTorque,
+          hasMotors: motors.length > 0
+        });
+        cid++;
+      }
+
+      // Ensure pistons stay smoothly updated
+      updatePistons(0, false);
+      updateStatusBadge();
+    }
+
+    // =========================================================================
+    // 9. PISTON KINEMATICS & CHIME TRIGGERS
+    // =========================================================================
+    let simTime = 0;
+
+    function updatePistons(dt, triggerChimes) {
+      for (const p of state.pistons) {
+        const g = getGear(p.gearId);
+        if (!g) continue;
+        const r = pitchRadius(g.teeth) * p.crankRatio;
+        const ang = g.angle + p.crankOffset;
+        p.pinX = g.x + Math.cos(ang) * r;
+        p.pinY = g.y + Math.sin(ang) * r;
+
+        const ux = Math.cos(p.railAngle), uy = Math.sin(p.railAngle);
+        const nx = -uy, ny = ux;
+        const dx = p.pinX - p.railX, dy = p.pinY - p.railY;
+        const h = dx * nx + dy * ny;
+        const pPar = dx * ux + dy * uy;
+
+        // Guarantee rod can reach without NaN
+        const minLen = Math.abs(h) + 4;
+        const L = Math.max(p.rodLength, minLen);
+        const disc = Math.max(0, L * L - h * h);
+        const newS = pPar + p.side * Math.sqrt(disc);
+
+        if (dt > 1e-5) {
+          p.sliderVel = (newS - p.sliderPos) / dt;
+        }
+        p.sliderPos = newS;
+        p.headX = p.railX + ux * newS;
+        p.headY = p.railY + uy * newS;
+
+        // Check piston plunger striker hitting chimes (front & rear tip)
+        if (triggerChimes && Math.abs(p.sliderVel) > 6) {
+          const tipFrontX = p.headX + ux * 31;
+          const tipFrontY = p.headY + uy * 31;
+          const tipBackX = p.headX - ux * 31;
+          const tipBackY = p.headY - uy * 31;
+          for (const c of state.chimes) {
+            const dF = Math.hypot(tipFrontX - c.x, tipFrontY - c.y);
+            const dB = Math.hypot(tipBackX - c.x, tipBackY - c.y);
+            if (Math.min(dF, dB) < 20 && simTime - c.lastHitTime > 0.24) {
+              triggerChime(c, clamp(Math.abs(p.sliderVel) / 140, 0.45, 1.0));
+            }
+          }
+        }
+      }
+    }
+
+    function checkGearPinChimes() {
+      for (const g of state.gears) {
+        if (!g.hasPin || Math.abs(g.omega) < 0.05) continue;
+        const pinR = pitchRadius(g.teeth) + 9;
+        const px = g.x + Math.cos(g.angle + g.pinAngle) * pinR;
+        const py = g.y + Math.sin(g.angle + g.pinAngle) * pinR;
+        for (const c of state.chimes) {
+          if (Math.hypot(px - c.x, py - c.y) < 20 && simTime - c.lastHitTime > 0.22) {
+            triggerChime(c, clamp(Math.abs(g.omega * pinR) / 160, 0.45, 1.0));
+          }
+        }
+      }
+    }
+
+    function triggerChime(chime, strength = 0.8) {
+      chime.lastHitTime = simTime;
+      chime.ringEnergy = 1.0;
+      const note = CHIME_NOTES[chime.noteIdx % CHIME_NOTES.length];
+      playChimeSound(note.freq, strength);
+      // Spawn expanding brass ripple particle
+      state.particles.push({
+        kind: 'ripple',
+        x: chime.x,
+        y: chime.y,
+        r: 14,
+        maxR: 62,
+        alpha: 0.9,
+        color: note.color
+      });
+    }
+
+    function spawnSparks(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 40 + Math.random() * 140;
+        state.particles.push({
+          kind: 'spark',
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.55 + Math.random() * 0.45,
+          maxLife: 1.0,
+          color
+        });
+      }
+    }
+
+    // =========================================================================
+    // 10. SIMULATION STEP LOOP
+    // =========================================================================
+    function stepSimulation(dt) {
+      const effDt = dt * ui.speedMult;
+      simTime += effDt;
+
+      // Decay hand-crank coasting inertia when not actively dragging
+      if (!ui.handCrank.active && Math.abs(ui.handCrank.omega) > 0.01) {
+        ui.handCrank.omega *= Math.pow(0.08, dt);
+        if (Math.abs(ui.handCrank.omega) < 0.02) {
+          ui.handCrank.omega = 0;
+          ui.handCrank.gearId = null;
+        }
+      }
+
+      // Advance each component using exact relative ratios from its root
+      for (const comp of compData) {
+        if (comp.jammed) continue;
+        let baseOmega = ui.running ? comp.baseOmega : 0;
+
+        // Allow hand-cranking unpowered components (or even paused components!)
+        if (ui.handCrank.gearId !== null && Math.abs(ui.handCrank.omega) > 0.005) {
+          const hg = getGear(ui.handCrank.gearId);
+          if (hg && hg.compId === comp.id && !comp.hasMotors && Math.abs(hg.relRatio) > 1e-6) {
+            baseOmega = ui.handCrank.omega / hg.relRatio;
+          }
+        }
+
+        const rootDelta = baseOmega * effDt;
+        for (const gid of comp.gearIds) {
+          const g = getGear(gid);
+          if (!g) continue;
+          g.omega = baseOmega * g.relRatio;
+          g.angle += rootDelta * g.relRatio;
+        }
+      }
+
+      // Advance belt rib offsets at exact tangential linear speed
+      for (const b of state.belts) {
+        if (b.jammed) continue;
+        const gA = getGear(b.gearA);
+        if (!gA) continue;
+        const linearV = gA.omega * pulleyRadius(gA.teeth);
+        b.offset = (b.offset + linearV * effDt) % 10000;
+      }
+
+      // Update pistons & chime collisions
+      updatePistons(effDt, ui.running || ui.handCrank.gearId !== null);
+      if (ui.running || ui.handCrank.gearId !== null) {
+        checkGearPinChimes();
+      }
+
+      // Decay chime glow
+      for (const c of state.chimes) {
+        if (c.ringEnergy > 0) {
+          c.ringEnergy = Math.max(0, c.ringEnergy - dt * 1.4);
+        }
+      }
+
+      // Update particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        if (pt.kind === 'ripple') {
+          pt.r += dt * 78;
+          pt.alpha -= dt * 1.35;
+          if (pt.alpha <= 0 || pt.r >= pt.maxR) state.particles.splice(i, 1);
+        } else if (pt.kind === 'spark') {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 180 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+      }
+
+      // Evaluate Challenge Targets
+      if (state.challenge && !state.challengeWon && ui.running) {
+        const targets = state.gears.filter(g => g.isTarget);
+        const tol = state.challenge.tolerance ?? 1.5;
+        const allMatch = targets.length > 0 && !state.systemJammed && targets.every(t => {
+          const actualRpm = radToRpm(t.omega);
+          return Math.abs(actualRpm - t.targetRpm) <= tol;
+        });
+
+        if (allMatch) {
+          state.challengeHoldTime += dt;
+          if (Math.random() < dt * 8) {
+            for (const t of targets) spawnSparks(t.x, t.y, '#4ade80', 3);
+          }
+          if (state.challengeHoldTime >= 1.2) {
+            state.challengeWon = true;
+            for (const t of targets) spawnSparks(t.x, t.y, '#fbbf24', 24);
+            playVictoryChord();
+            showVictoryModal();
+          }
+        } else {
+          state.challengeHoldTime = Math.max(0, state.challengeHoldTime - dt * 2.5);
+        }
+
+        const pct = clamp((state.challengeHoldTime / 1.2) * 100, 0, 100);
+        const bar = document.getElementById('challengeProgressBar');
+        if (bar) bar.style.width = pct.toFixed(1) + '%';
+        const badge = document.getElementById('challengeBadge');
+        if (badge) {
+          if (state.challengeWon) {
+            badge.textContent = '已达成 ✓';
+          } else if (allMatch) {
+            badge.textContent = '稳定校验中…';
+          } else {
+            badge.textContent = '进行中';
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 11. BUILT-IN PRESETS & ENGINEERING CHALLENGES
+    // =========================================================================
+    function placeMeshed(parent, teeth, angleDeg, opts = {}) {
+      const rad = (angleDeg * Math.PI) / 180;
+      const dist = pitchRadius(parent.teeth) + pitchRadius(teeth);
+      return addGear(
+        parent.x + Math.cos(rad) * dist,
+        parent.y + Math.sin(rad) * dist,
+        teeth,
+        { layer: parent.layer, ...opts }
+      );
+    }
+
+    const PRESETS = {
+      showcase: {
+        name: '双活塞发条八音盒',
+        challenge: null,
+        build() {
+          // Motor -> 24T -> Coaxial 8T (Layer 1) -> 16T (Layer 1) with striker pin
+          const g1 = addGear(-230, 15, 12, { layer: 0, isMotor: true, motorRpm: 40, motorTorque: 12 });
+          const g2 = placeMeshed(g1, 24, 0, { layer: 0 });
+          const g3 = addGear(g2.x, g2.y, 8, { layer: 1 });
+          const g4 = placeMeshed(g3, 16, -24, { layer: 1, hasPin: true, pinAngle: 0 });
+
+          // Open belt from g1 to right assembly
+          const g5 = addGear(155, -55, 12, { layer: 0 });
+          addBelt(g1.id, g5.id, false);
+          const g6 = placeMeshed(g5, 16, 90, { layer: 0 });
+          const g7 = placeMeshed(g5, 8, 0, { layer: 0, hasPin: true, pinAngle: 0 });
+
+          // Twin Pistons at 90 deg and 0 deg
+          addPiston(g2.id, g2.x, g2.y + 162, Math.PI / 2, 0.56, 0);
+          addPiston(g6.id, g6.x + 148, g6.y, 0, 0.58, Math.PI / 2);
+
+          // Tuned Brass Chimes positioned cleanly at striker arcs & piston plunger tips
+          addChime(g4.x, g4.y - pitchRadius(g4.teeth) - 16, 0); // C5 (slow bass beat)
+          addChime(g2.x, g2.y + 162 + pitchRadius(g2.teeth) * 0.56 + 40, 1); // D5 (vertical piston)
+          addChime(g7.x, g7.y - pitchRadius(g7.teeth) - 15, 2); // E5 (fast treble)
+          addChime(g6.x + 148 + pitchRadius(g6.teeth) * 0.58 + 40, g6.y, 3); // G5 (horizontal piston)
+        }
+      },
+
+      compound: {
+        name: '三级复合变速箱 (1:9)',
+        challenge: null,
+        build() {
+          // 8T (+90 RPM) -> 24T (-30) | Coax 8T (-30) -> 24T (+10 RPM, 9x Torque!)
+          const m = addGear(-220, 0, 8, { layer: 0, isMotor: true, motorRpm: 90, motorTorque: 10 });
+          const s1 = placeMeshed(m, 24, 0, { layer: 0 });
+          const c1 = addGear(s1.x, s1.y, 8, { layer: 1 });
+          const s2 = placeMeshed(c1, 24, 0, { layer: 1 });
+
+          // Heavy high-torque piston driven by 1:9 output
+          addPiston(s2.id, s2.x + 175, s2.y, 0, 0.62, 0);
+          addChime(s2.x + 175 + pitchRadius(s2.teeth) * 0.62 + 40, s2.y, 0);
+
+          // Contrasting fast pulley driven via crossed belt directly from input
+          const fast = addGear(-220, -145, 8, { layer: 0, hasPin: true });
+          addBelt(m.id, fast.id, true);
+          addChime(fast.x, fast.y - pitchRadius(fast.teeth) - 16, 5);
+        }
+      },
+
+      challenge1: {
+        name: '挑战 1：逆向倍速传动',
+        challenge: {
+          title: '挑战 1：逆向倍速传动',
+          desc: '左侧电机固定 +30 RPM (顺时针)。请连接传动机构，使右侧目标发电机达到 -60 RPM (逆时针)。提示：可试试交叉皮带，或用偶数个中间齿轮！',
+          tolerance: 1.5,
+          next: 'challenge2'
+        },
+        build() {
+          addGear(-150, 0, 24, { layer: 0, isMotor: true, motorRpm: 30, motorTorque: 10, locked: true });
+          addGear(150, 0, 12, { layer: 0, isTarget: true, targetRpm: -60, locked: true });
+        }
+      },
+
+      challenge2: {
+        name: '挑战 2：6 倍减速增扭机',
+        challenge: {
+          title: '挑战 2：6 倍减速增扭机',
+          desc: '左侧底盘 A 电机 8T (+90 RPM)，右侧表层 B 目标 24T 需要 +15 RPM (顺时针，减速 6 倍)。提示：先用底盘齿轮减速，再叠一个表层同轴小齿轮接力！',
+          tolerance: 1.0,
+          next: 'challenge3'
+        },
+        build() {
+          // Exact spacing for textbook 8T -> 24T (Layer 0) | coax 12T -> 24T (Layer 1)
+          const m = addGear(-130, 0, 8, { layer: 0, isMotor: true, motorRpm: 90, motorTorque: 10, locked: true });
+          const midX = m.x + pitchRadius(8) + pitchRadius(24);
+          const targetX = midX + pitchRadius(12) + pitchRadius(24);
+          addGear(targetX, 0, 24, { layer: 1, isTarget: true, targetRpm: 15, locked: true });
+        }
+      },
+
+      challenge3: {
+        name: '挑战 3：双输出差速分动箱',
+        challenge: {
+          title: '挑战 3：双输出差速分动箱',
+          desc: '用单一电机 (+40 RPM) 同时驱动两个目标：上方 24T 需达到 -20 RPM (逆时针)，下方 8T 需达到 +60 RPM (顺时针)，且不能卡死！',
+          tolerance: 1.5,
+          next: 'showcase'
+        },
+        build() {
+          addGear(-175, 0, 12, { layer: 0, isMotor: true, motorRpm: 40, motorTorque: 15, locked: true });
+          addGear(145, -95, 24, { layer: 0, isTarget: true, targetRpm: -20, locked: true });
+          addGear(145, 95, 8, { layer: 0, isTarget: true, targetRpm: 60, locked: true });
+        }
+      },
+
+      empty: {
+        name: '空白工作台',
+        challenge: null,
+        build() {
+          addGear(0, 0, 12, { layer: 0, isMotor: true, motorRpm: 30, motorTorque: 10 });
+        }
+      }
+    };
+
+    function loadPreset(presetId) {
+      const preset = PRESETS[presetId] || PRESETS.showcase;
+      state.gears = [];
+      state.belts = [];
+      state.pistons = [];
+      state.chimes = [];
+      state.particles = [];
+      state.presetId = presetId;
+      state.challenge = preset.challenge;
+      state.challengeHoldTime = 0;
+      state.challengeWon = false;
+      history.length = 0;
+      document.getElementById('btnUndo').disabled = true;
+
+      ui.selected = null;
+      ui.beltStartGearId = null;
+      ui.pistonStartGearId = null;
+      ui.running = true;
+      updatePlayButton();
+
+      preset.build();
+      rebuildTopology(true);
+      fitView();
+      updateChallengeBanner();
+      hideVictoryModal();
+      updateInspector();
+
+      const sel = document.getElementById('presetSelect');
+      if (sel && sel.value !== presetId) sel.value = presetId;
+    }
+
+    // =========================================================================
+    // 12. CANVAS RENDERING ENGINE (Machined Clockwork Visuals)
+    // =========================================================================
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    let canvasW = 800, canvasH = 600, dpr = 1;
+
+    function resizeCanvas() {
+      const wrap = document.getElementById('canvasWrap');
+      const rect = wrap.getBoundingClientRect();
+      canvasW = Math.max(100, rect.width);
+      canvasH = Math.max(100, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(canvasW * dpr);
+      canvas.height = Math.round(canvasH * dpr);
+    }
+
+    function screenToWorld(sx, sy) {
+      return { x: (sx - cam.x) / cam.zoom, y: (sy - cam.y) / cam.zoom };
+    }
+
+    function fitView() {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const g of state.gears) {
+        const r = pitchRadius(g.teeth) + 26;
+        minX = Math.min(minX, g.x - r); maxX = Math.max(maxX, g.x + r);
+        minY = Math.min(minY, g.y - r); maxY = Math.max(maxY, g.y + r);
+      }
+      for (const p of state.pistons) {
+        minX = Math.min(minX, p.railX - 85); maxX = Math.max(maxX, p.railX + 85);
+        minY = Math.min(minY, p.railY - 85); maxY = Math.max(maxY, p.railY + 85);
+      }
+      for (const c of state.chimes) {
+        minX = Math.min(minX, c.x - 32); maxX = Math.max(maxX, c.x + 32);
+        minY = Math.min(minY, c.y - 32); maxY = Math.max(maxY, c.y + 32);
+      }
+
+      if (!isFinite(minX)) {
+        cam.zoom = 1.0;
+        cam.x = canvasW / 2;
+        cam.y = canvasH / 2;
+      } else {
+        const padX = 56, padY = state.challenge ? 110 : 72;
+        const bw = Math.max(160, maxX - minX);
+        const bh = Math.max(140, maxY - minY);
+        const zx = (canvasW - padX * 2) / bw;
+        const zy = (canvasH - padY * 2) / bh;
+        cam.zoom = clamp(Math.min(zx, zy), 0.45, 1.35);
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        cam.x = canvasW / 2 - cx * cam.zoom;
+        cam.y = canvasH / 2 - cy * cam.zoom + (state.challenge ? 24 : 0);
+      }
+      updateZoomLabel();
+    }
+
+    function updateZoomLabel() {
+      const btn = document.getElementById('btnFitView');
+      if (btn) btn.textContent = Math.round(cam.zoom * 100) + '%';
+    }
+
+    // Draw Pegboard Workshop Surface
+    function drawPegboard() {
+      ctx.fillStyle = palette.boardBg;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Subtle radial workbench vignette
+      const vig = ctx.createRadialGradient(
+        canvasW * 0.5, canvasH * 0.5, Math.min(canvasW, canvasH) * 0.25,
+        canvasW * 0.5, canvasH * 0.5, Math.max(canvasW, canvasH) * 0.78
+      );
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, palette.boardVignette);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Tactile pegboard drill holes in world space
+      const step = cam.zoom < 0.55 ? GRID_SIZE * 2 : GRID_SIZE;
+      const topLeft = screenToWorld(0, 0);
+      const botRight = screenToWorld(canvasW, canvasH);
+      const startX = Math.floor(topLeft.x / step) * step;
+      const startY = Math.floor(topLeft.y / step) * step;
+
+      ctx.save();
+      ctx.translate(cam.x, cam.y);
+      ctx.scale(cam.zoom, cam.zoom);
+
+      ctx.fillStyle = palette.pegDot;
+      for (let x = startX; x <= botRight.x; x += step) {
+        for (let y = startY; y <= botRight.y; y += step) {
+          const isMajor = (Math.round(x / GRID_SIZE) % 5 === 0) && (Math.round(y / GRID_SIZE) % 5 === 0);
+          ctx.beginPath();
+          ctx.arc(x, y, isMajor ? 2.1 : 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Build involute-style gear tooth silhouette path (centered at 0,0)
+    function traceGearPath(teeth) {
+      const Rp = pitchRadius(teeth);
+      const Rr = Rp - 0.54 * MODULE;
+      const Ro = Rp + 0.42 * MODULE;
+      const halfPitch = Math.PI / teeth;
+
+      const aRoot = 0.62 * halfPitch;
+      const aPitch = 0.48 * halfPitch;
+      const aTip = 0.27 * halfPitch;
+
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const base = (i * 2 * Math.PI) / teeth;
+        const p0 = base - aRoot;
+        const p1 = base - aPitch;
+        const p2 = base - aTip;
+        const p3 = base + aTip;
+        const p4 = base + aPitch;
+        const p5 = base + aRoot;
+
+        if (i === 0) {
+          ctx.moveTo(Math.cos(p0) * Rr, Math.sin(p0) * Rr);
+        } else {
+          ctx.lineTo(Math.cos(p0) * Rr, Math.sin(p0) * Rr);
+        }
+        ctx.lineTo(Math.cos(p1) * Rp, Math.sin(p1) * Rp);
+        ctx.lineTo(Math.cos(p2) * Ro, Math.sin(p2) * Ro);
+        ctx.lineTo(Math.cos(p3) * Ro, Math.sin(p3) * Ro);
+        ctx.lineTo(Math.cos(p4) * Rp, Math.sin(p4) * Rp);
+        ctx.lineTo(Math.cos(p5) * Rr, Math.sin(p5) * Rr);
+      }
+      ctx.closePath();
+    }
+
+    // Draw a single machined gear
+    function drawGear(g, ghostAlpha = 1.0) {
+      const Rp = pitchRadius(g.teeth);
+      const Rr = Rp - 0.54 * MODULE;
+      const isSelected = ui.selected && ui.selected.type === 'gear' && ui.selected.id === g.id;
+      const isBeltStart = ui.tool === 'belt' && ui.beltStartGearId === g.id;
+      const isPistonStart = ui.tool === 'piston' && ui.pistonStartGearId === g.id;
+
+      // Subtle jam shudder when running and jammed
+      let jitterX = 0, jitterY = 0;
+      if (g.jammed && ui.running && ghostAlpha === 1.0) {
+        jitterX = Math.sin(simTime * 58 + g.id) * 1.1;
+        jitterY = Math.cos(simTime * 64 + g.id * 2) * 1.1;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = ghostAlpha;
+      ctx.translate(g.x + jitterX, g.y + jitterY);
+
+      // Cast shadow
+      if (ghostAlpha === 1.0) {
+        ctx.save();
+        ctx.shadowColor = g.layer === 1 ? palette.shadowHigh : palette.shadow;
+        ctx.shadowBlur = g.layer === 1 ? 14 : 7;
+        ctx.shadowOffsetX = g.layer === 1 ? 3 : 1.5;
+        ctx.shadowOffsetY = g.layer === 1 ? 6 : 3;
+        ctx.rotate(g.angle);
+        traceGearPath(g.teeth);
+        ctx.fillStyle = g.layer === 1 ? palette.steelMid : palette.brassMid;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.rotate(g.angle);
+
+      // Main metallic gear body
+      const grad = ctx.createRadialGradient(-Rp * 0.25, -Rp * 0.25, Rp * 0.1, 0, 0, Rp + 6);
+      if (g.layer === 1) {
+        grad.addColorStop(0, palette.steelInner);
+        grad.addColorStop(0.55, palette.steelOuter);
+        grad.addColorStop(1, palette.steelMid);
+      } else {
+        grad.addColorStop(0, palette.brassInner);
+        grad.addColorStop(0.55, palette.brassOuter);
+        grad.addColorStop(1, palette.brassMid);
+      }
+
+      traceGearPath(g.teeth);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = g.jammed ? palette.jamStroke : (g.layer === 1 ? palette.steelStroke : palette.brassStroke);
+      ctx.stroke();
+
+      // Inner recessed web + machined spokes / weight-relief cutouts
+      const rimInner = Rr * 0.79;
+      const hubOuter = Math.max(13, Math.min(22, Rp * 0.30));
+
+      if (rimInner > hubOuter + 7) {
+        // Recessed groove ring
+        ctx.beginPath();
+        ctx.arc(0, 0, rimInner, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0,0,0,0.24)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Cutout holes (composite destination-out doesn't work well over board, so draw dark recessed cutouts)
+        const cutoutFill = palette.light ? 'rgba(55, 44, 28, 0.22)' : 'rgba(10, 12, 16, 0.48)';
+        const cutoutStroke = palette.light ? 'rgba(95, 72, 34, 0.35)' : 'rgba(255, 255, 255, 0.10)';
+
+        if (g.teeth <= 10) {
+          // 4 circular drill holes
+          const holeDist = (rimInner + hubOuter) * 0.5;
+          const holeR = Math.max(3, (rimInner - hubOuter) * 0.32);
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * holeDist, Math.sin(a) * holeDist, holeR, 0, Math.PI * 2);
+            ctx.fillStyle = cutoutFill;
+            ctx.fill();
+            ctx.strokeStyle = cutoutStroke;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        } else {
+          // Sculpted sector cutouts leaving sturdy spokes
+          const spokes = g.teeth >= 20 ? 6 : 5;
+          const sectorStep = (Math.PI * 2) / spokes;
+          const padAngle = 0.22;
+          const rIn = hubOuter + 3.5;
+          const rOut = rimInner - 3.5;
+          for (let i = 0; i < spokes; i++) {
+            const a0 = i * sectorStep + padAngle;
+            const a1 = (i + 1) * sectorStep - padAngle;
+            if (a1 <= a0) continue;
+            ctx.beginPath();
+            ctx.arc(0, 0, rOut, a0, a1);
+            ctx.arc(0, 0, rIn, a1, a0, true);
+            ctx.closePath();
+            ctx.fillStyle = cutoutFill;
+            ctx.fill();
+            ctx.strokeStyle = cutoutStroke;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Pulley groove ring (subtle visual hint for belts)
+      ctx.beginPath();
+      ctx.arc(0, 0, pulleyRadius(g.teeth), 0, Math.PI * 2);
+      ctx.strokeStyle = palette.light ? 'rgba(60,45,25,0.22)' : 'rgba(255,255,255,0.14)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Rotation reference tick (makes motion super crisp)
+      ctx.beginPath();
+      ctx.moveTo(hubOuter, 0);
+      ctx.lineTo(rimInner, 0);
+      ctx.strokeStyle = palette.light ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Striker Pin (Cam Finger for Chimes)
+      if (g.hasPin) {
+        ctx.save();
+        ctx.rotate(g.pinAngle);
+        const pinStart = Rr - 2;
+        const pinEnd = Rp + 11;
+        ctx.beginPath();
+        ctx.moveTo(pinStart, -4);
+        ctx.lineTo(pinEnd, -2);
+        ctx.arc(pinEnd, 0, 3.8, -Math.PI / 2, Math.PI / 2);
+        ctx.lineTo(pinStart, 4);
+        ctx.closePath();
+        ctx.fillStyle = '#e85d3f';
+        ctx.fill();
+        ctx.strokeStyle = '#6e1f10';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Center Hub
+      ctx.beginPath();
+      ctx.arc(0, 0, hubOuter, 0, Math.PI * 2);
+      if (g.isMotor) {
+        const mg = ctx.createRadialGradient(-3, -3, 2, 0, 0, hubOuter);
+        mg.addColorStop(0, palette.motorGlow);
+        mg.addColorStop(1, palette.motorCore);
+        ctx.fillStyle = mg;
+        ctx.fill();
+        ctx.strokeStyle = palette.motorRing;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Copper stator slots
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 5, Math.sin(a) * 5);
+          ctx.lineTo(Math.cos(a) * (hubOuter - 3), Math.sin(a) * (hubOuter - 3));
+          ctx.strokeStyle = 'rgba(255,235,205,0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+      } else if (g.isTarget) {
+        const matched = !g.jammed && state.challenge && Math.abs(radToRpm(g.omega) - g.targetRpm) <= (state.challenge.tolerance ?? 1.5);
+        ctx.fillStyle = matched ? palette.targetMatch : '#1e3a2f';
+        ctx.fill();
+        ctx.strokeStyle = palette.targetRing;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = g.layer === 1 ? palette.steelInner : palette.brassInner;
+        ctx.fill();
+        ctx.strokeStyle = g.layer === 1 ? palette.steelStroke : palette.brassStroke;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Axle Bore
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.8, 0, Math.PI * 2);
+      ctx.fillStyle = palette.light ? '#443d33' : '#111419';
+      ctx.fill();
+
+      ctx.restore(); // end rotation
+
+      // Non-rotating Target Dynamo Gauge Ring
+      if (g.isTarget && ghostAlpha === 1.0) {
+        const actualRpm = radToRpm(g.omega);
+        const tol = state.challenge ? (state.challenge.tolerance ?? 1.5) : 1.5;
+        const matched = !g.jammed && Math.abs(actualRpm - g.targetRpm) <= tol;
+        const gaugeR = Rp + 9;
+
+        if (matched) {
+          ctx.beginPath();
+          ctx.arc(0, 0, gaugeR + 4, 0, Math.PI * 2);
+          ctx.fillStyle = palette.targetGlow;
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(0, 0, gaugeR, 0, Math.PI * 2);
+        ctx.strokeStyle = matched ? palette.targetMatch : palette.targetRing;
+        ctx.lineWidth = matched ? 3 : 2;
+        ctx.setLineDash(matched ? [] : [6, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Jammed Warning Glow
+      if (g.jammed && ghostAlpha === 1.0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, Rp + 6, 0, Math.PI * 2);
+        ctx.fillStyle = palette.jamFill;
+        ctx.fill();
+        ctx.strokeStyle = palette.jamStroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Selection / Active Connection Highlight Ring
+      if ((isSelected || isBeltStart || isPistonStart) && ghostAlpha === 1.0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, Rp + 8, 0, Math.PI * 2);
+        ctx.strokeStyle = isBeltStart || isPistonStart ? '#f59e0b' : palette.selectRing;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Locked pin icon
+      if (g.locked && ghostAlpha === 1.0) {
+        ctx.fillStyle = palette.light ? '#574c3c' : '#cbd5e1';
+        ctx.font = '600 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🔒', 0, -Rp - 16);
+      }
+
+      ctx.restore();
+    }
+
+    // Draw Coaxial Axle Bolts tying Layer 0 and Layer 1 together
+    function drawCoaxialPins() {
+      for (const e of state.edges) {
+        if (e.type !== 'coaxial') continue;
+        const g = getGear(e.a);
+        if (!g) continue;
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.rotate(g.angle);
+
+        // Brass collar + steel hex nut
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fillStyle = palette.light ? '#e5d4b3' : '#94a3b8';
+        ctx.fill();
+        ctx.strokeStyle = palette.light ? '#4b3b24' : '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const x = Math.cos(a) * 6.2;
+          const y = Math.sin(a) * 6.2;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+        ctx.strokeStyle = '#0c4a6e';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Compute Belt Geometry (Open or Crossed)
+    function computeBeltGeometry(gA, gB, crossed) {
+      const r1 = pulleyRadius(gA.teeth);
+      const r2 = pulleyRadius(gB.teeth);
+      const dx = gB.x - gA.x, dy = gB.y - gA.y;
+      const d = Math.hypot(dx, dy);
+      const phi = Math.atan2(dy, dx);
+
+      let isCrossed = crossed && d > r1 + r2 + 2;
+      if (!isCrossed && d <= Math.abs(r1 - r2) + 2) return null;
+
+      if (!isCrossed) {
+        const gamma = Math.acos(clamp((r1 - r2) / d, -1, 1));
+        const a1 = phi + gamma;
+        const a2 = phi - gamma;
+        return {
+          crossed: false,
+          r1, r2,
+          t1a: { x: gA.x + Math.cos(a1) * r1, y: gA.y + Math.sin(a1) * r1, ang: a1 },
+          t2a: { x: gB.x + Math.cos(a1) * r2, y: gB.y + Math.sin(a1) * r2, ang: a1 },
+          t1b: { x: gA.x + Math.cos(a2) * r1, y: gA.y + Math.sin(a2) * r1, ang: a2 },
+          t2b: { x: gB.x + Math.cos(a2) * r2, y: gB.y + Math.sin(a2) * r2, ang: a2 }
+        };
+      } else {
+        const gamma = Math.acos(clamp((r1 + r2) / d, -1, 1));
+        const a1 = phi + gamma;
+        const a2 = phi - gamma;
+        return {
+          crossed: true,
+          r1, r2,
+          t1a: { x: gA.x + Math.cos(a1) * r1, y: gA.y + Math.sin(a1) * r1, ang: a1 },
+          t2a: { x: gB.x + Math.cos(a1 + Math.PI) * r2, y: gB.y + Math.sin(a1 + Math.PI) * r2, ang: a1 + Math.PI },
+          t1b: { x: gA.x + Math.cos(a2) * r1, y: gA.y + Math.sin(a2) * r1, ang: a2 },
+          t2b: { x: gB.x + Math.cos(a2 + Math.PI) * r2, y: gB.y + Math.sin(a2 + Math.PI) * r2, ang: a2 + Math.PI }
+        };
+      }
+    }
+
+    function drawBelt(b) {
+      const gA = getGear(b.gearA), gB = getGear(b.gearB);
+      if (!gA || !gB) return;
+      const geom = computeBeltGeometry(gA, gB, b.crossed);
+      if (!geom) return;
+
+      const isSelected = ui.selected && ui.selected.type === 'belt' && ui.selected.id === b.id;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      function traceBeltLoop() {
+        ctx.beginPath();
+        if (!geom.crossed) {
+          // Outer wrap around A (a1 -> a2 CCW/CW through phi+PI)
+          ctx.arc(gA.x, gA.y, geom.r1, geom.t1a.ang, geom.t1b.ang, false);
+          ctx.lineTo(geom.t2b.x, geom.t2b.y);
+          ctx.arc(gB.x, gB.y, geom.r2, geom.t2b.ang, geom.t2a.ang, false);
+          ctx.lineTo(geom.t1a.x, geom.t1a.y);
+          ctx.closePath();
+        } else {
+          // Crossed figure-8 belt
+          ctx.arc(gA.x, gA.y, geom.r1, geom.t1a.ang, geom.t1b.ang, false);
+          ctx.lineTo(geom.t2b.x, geom.t2b.y);
+          ctx.arc(gB.x, gB.y, geom.r2, geom.t2b.ang, geom.t2a.ang, true);
+          ctx.lineTo(geom.t1a.x, geom.t1a.y);
+          ctx.closePath();
+        }
+      }
+
+      // Outer rubber band
+      traceBeltLoop();
+      ctx.strokeStyle = b.jammed ? palette.jamStroke : (isSelected ? palette.selectRing : palette.beltOuter);
+      ctx.lineWidth = isSelected ? 8.5 : 7;
+      ctx.stroke();
+
+      // Inner belt track
+      traceBeltLoop();
+      ctx.strokeStyle = b.jammed ? '#fca5a5' : palette.beltInner;
+      ctx.lineWidth = 4.2;
+      ctx.stroke();
+
+      // Animated moving rubber ribs (dashed offset matches tangential velocity!)
+      traceBeltLoop();
+      ctx.strokeStyle = b.jammed ? '#fee2e2' : palette.beltRib;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([4, 10]);
+      ctx.lineDashOffset = -b.offset;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    }
+
+    // Draw Crank-Slider Piston & Connecting Rod
+    function drawPiston(p) {
+      const g = getGear(p.gearId);
+      if (!g) return;
+      const isSelected = ui.selected && ui.selected.type === 'piston' && ui.selected.id === p.id;
+      const r = pitchRadius(g.teeth) * p.crankRatio;
+      const railHalfLen = Math.max(46, r + 20);
+
+      ctx.save();
+
+      // 1) Guide Rail
+      ctx.save();
+      ctx.translate(p.railX, p.railY);
+      ctx.rotate(p.railAngle);
+
+      // Rail shadow
+      ctx.shadowColor = palette.shadow;
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+
+      // Machined rail housing
+      ctx.beginPath();
+      ctx.roundRect(-railHalfLen, -14, railHalfLen * 2, 28, 7);
+      ctx.fillStyle = palette.railFill;
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = isSelected ? palette.selectRing : palette.railStroke;
+      ctx.lineWidth = isSelected ? 2.2 : 1.5;
+      ctx.stroke();
+
+      // Recessed linear slide groove
+      ctx.beginPath();
+      ctx.roundRect(-railHalfLen + 8, -4.5, (railHalfLen - 8) * 2, 9, 4);
+      ctx.fillStyle = palette.railSlot;
+      ctx.fill();
+
+      // Mounting bolts at rail ends
+      for (const sx of [-railHalfLen + 5.5, railHalfLen - 5.5]) {
+        ctx.beginPath();
+        ctx.arc(sx, -9, 2.1, 0, Math.PI * 2);
+        ctx.arc(sx, 9, 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = palette.railStroke;
+        ctx.fill();
+      }
+
+      // Piston Carriage / Slider Head + Protruding Brass Plunger Rods
+      const s = clamp(p.sliderPos, -railHalfLen + 16, railHalfLen - 16);
+
+      // Protruding plunger shafts (extend out past rail ends at stroke peaks)
+      ctx.fillStyle = palette.rodFill;
+      ctx.strokeStyle = palette.rodStroke;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(s - 29, -3.2, 58, 6.4, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Striker hammer tips on both ends of plunger
+      ctx.fillStyle = '#e85d3f';
+      ctx.strokeStyle = '#6e1f10';
+      ctx.lineWidth = 1.1;
+      for (const tx of [s + 28, s - 32.5]) {
+        ctx.beginPath();
+        ctx.roundRect(tx, -6, 4.5, 12, 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Main brass carriage block
+      ctx.beginPath();
+      ctx.roundRect(s - 17, -11, 34, 22, 4);
+      ctx.fillStyle = palette.sliderFill;
+      ctx.fill();
+      ctx.strokeStyle = palette.sliderStroke;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 2) Steel Connecting Rod from Crank Pin to Slider Wrist Pin
+      const rodDx = p.headX - p.pinX, rodDy = p.headY - p.pinY;
+      const rodLen = Math.hypot(rodDx, rodDy);
+      const rodAng = Math.atan2(rodDy, rodDx);
+
+      ctx.save();
+      ctx.translate(p.pinX, p.pinY);
+      ctx.rotate(rodAng);
+
+      ctx.shadowColor = palette.shadow;
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 2;
+
+      ctx.beginPath();
+      ctx.roundRect(-6, -4.5, rodLen + 12, 9, 4.5);
+      ctx.fillStyle = palette.rodFill;
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = isSelected ? palette.selectRing : palette.rodStroke;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Center milled slot in rod
+      if (rodLen > 34) {
+        ctx.beginPath();
+        ctx.roundRect(14, -1.6, rodLen - 28, 3.2, 1.5);
+        ctx.fillStyle = palette.rodStroke;
+        ctx.fill();
+      }
+
+      // Bearing Pins at both ends
+      for (const bx of [0, rodLen]) {
+        ctx.beginPath();
+        ctx.arc(bx, 0, 6.2, 0, Math.PI * 2);
+        ctx.fillStyle = palette.brassInner;
+        ctx.fill();
+        ctx.strokeStyle = palette.brassStroke;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(bx, 0, 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = palette.rodStroke;
+        ctx.fill();
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // Draw Tuned Brass Chime Bell
+    function drawChime(c) {
+      const note = CHIME_NOTES[c.noteIdx % CHIME_NOTES.length];
+      const isSelected = ui.selected && ui.selected.type === 'chime' && ui.selected.id === c.id;
+      const vib = c.ringEnergy > 0 ? Math.sin(simTime * 75) * c.ringEnergy * 2.2 : 0;
+      const radius = 15 - (c.noteIdx * 0.45);
+
+      ctx.save();
+      ctx.translate(c.x + vib, c.y);
+
+      if (c.ringEnergy > 0.01) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 10 * c.ringEnergy, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.35 * c.ringEnergy})`;
+        ctx.fill();
+      }
+
+      ctx.shadowColor = palette.shadow;
+      ctx.shadowBlur = 7;
+      ctx.shadowOffsetY = 3;
+
+      const cg = ctx.createRadialGradient(-4, -4, 2, 0, 0, radius);
+      cg.addColorStop(0, '#fef08a');
+      cg.addColorStop(0.55, note.color);
+      cg.addColorStop(1, '#854d0e');
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fillStyle = cg;
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = isSelected ? palette.selectRing : '#713f12';
+      ctx.lineWidth = isSelected ? 2.4 : 1.6;
+      ctx.stroke();
+
+      // Inner chime dome highlight
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.52, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Note label
+      ctx.fillStyle = '#291a03';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(note.name, 0, 0.5);
+
+      ctx.restore();
+    }
+
+    // Draw Particles (Ripples & Sparks)
+    function drawParticles() {
+      for (const pt of state.particles) {
+        ctx.save();
+        if (pt.kind === 'ripple') {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.strokeStyle = pt.color;
+          ctx.globalAlpha = clamp(pt.alpha, 0, 1);
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        } else if (pt.kind === 'spark') {
+          ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Draw Live Telemetry Overlay (RPM & Target Badges)
+    function drawOverlays() {
+      // Build coaxial partner map so coaxial pairs display one clean merged badge
+      const coaxPartner = new Map();
+      for (const e of state.edges) {
+        if (e.type === 'coaxial') {
+          coaxPartner.set(e.a, e.b);
+          coaxPartner.set(e.b, e.a);
+        }
+      }
+
+      const placedBoxes = [];
+
+      for (const g of state.gears) {
+        const showThis = ui.showOverlay || g.isMotor || g.isTarget || g.jammed ||
+          (ui.selected && ui.selected.type === 'gear' && ui.selected.id === g.id);
+        if (!showThis) continue;
+
+        const partnerId = coaxPartner.get(g.id);
+        const partner = partnerId ? getGear(partnerId) : null;
+        // Skip smaller coaxial partner's duplicate label (larger gear renders merged badge)
+        if (partner && !g.isTarget && (partner.teeth > g.teeth || (partner.teeth === g.teeth && partner.id < g.id))) {
+          continue;
+        }
+
+        const Rp = pitchRadius(g.teeth);
+        const rpm = radToRpm(g.omega);
+        const absRpm = Math.abs(rpm);
+
+        // Direction arrow arc around active gears
+        if (absRpm > 0.2 && !g.jammed) {
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          const dir = rpm > 0 ? 1 : -1;
+          const arcR = Rp + 11;
+          const startA = -Math.PI * 0.72;
+          const endA = startA + dir * 0.75;
+          ctx.beginPath();
+          ctx.arc(0, 0, arcR, startA, endA, dir < 0);
+          ctx.strokeStyle = g.isMotor ? palette.motorGlow : (g.layer === 1 ? '#38bdf8' : '#eab308');
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          // Arrowhead
+          const ax = Math.cos(endA) * arcR;
+          const ay = Math.sin(endA) * arcR;
+          const tang = endA + (dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(ax - Math.cos(tang - 0.5) * 6, ay - Math.sin(tang - 0.5) * 6);
+          ctx.lineTo(ax - Math.cos(tang + 0.5) * 6, ay - Math.sin(tang + 0.5) * 6);
+          ctx.closePath();
+          ctx.fillStyle = g.isMotor ? palette.motorGlow : (g.layer === 1 ? '#38bdf8' : '#eab308');
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Compact pill label below gear
+        let text = '';
+        let accent = palette.labelText;
+        if (g.jammed) {
+          text = '⚠ 卡死';
+          accent = palette.jamStroke;
+        } else if (g.isTarget) {
+          const sign = g.targetRpm >= 0 ? '+' : '';
+          const curSign = rpm >= 0.05 ? '+' : '';
+          text = `${curSign}${rpm.toFixed(0)} / 目标 ${sign}${g.targetRpm} RPM`;
+          const tol = state.challenge ? (state.challenge.tolerance ?? 1.5) : 1.5;
+          if (Math.abs(rpm - g.targetRpm) <= tol) accent = palette.targetMatch;
+        } else {
+          const sign = rpm > 0.05 ? '+' : '';
+          const teethTag = partner ? `${g.teeth}+${partner.teeth}T` : `${g.teeth}T`;
+          text = `${teethTag} · ${absRpm < 0.05 ? '0' : sign + rpm.toFixed(absRpm < 10 ? 1 : 0)} RPM`;
+        }
+
+        ctx.save();
+        ctx.font = '600 11px ui-monospace, SFMono-Regular, monospace';
+        const tw = ctx.measureText(text).width;
+        const px = 7, ph = 18;
+        const bw = tw + px * 2;
+        let bx = g.x - bw / 2;
+        let by = g.y + Rp + 10;
+
+        // Nudge vertically if overlapping any previously drawn label pill
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const hit = placedBoxes.find(b =>
+            bx < b.x + b.w + 4 && bx + bw + 4 > b.x &&
+            by < b.y + b.h + 3 && by + ph + 3 > b.y
+          );
+          if (!hit) break;
+          by = hit.y + hit.h + 4;
+        }
+        placedBoxes.push({ x: bx, y: by, w: bw, h: ph });
+
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, ph, 5);
+        ctx.fillStyle = palette.labelBg;
+        ctx.fill();
+        ctx.strokeStyle = g.jammed ? palette.jamStroke : palette.labelBorder;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, bx + bw / 2, by + ph / 2 + 0.5);
+        ctx.restore();
+      }
+    }
+
+    // Draw Interactive Tool Ghost Preview
+    function drawToolPreview() {
+      if (!ui.pointerInside || ui.drag || ui.pan) return;
+
+      if (ui.tool === 'gear' || ui.tool === 'motor') {
+        const snap = findSnapPosition(ui.mouseWorld.x, ui.mouseWorld.y, ui.placeTeeth, ui.placeLayer);
+        const R = pitchRadius(ui.placeTeeth);
+
+        // Compute ideal phase if meshing with a gear
+        let previewAngle = 0;
+        if (snap.kind === 'mesh' && snap.target) {
+          const u = snap.target;
+          const phi = Math.atan2(snap.y - u.y, snap.x - u.x);
+          previewAngle = phi + Math.PI - (Math.PI - u.teeth * (phi - u.angle)) / ui.placeTeeth;
+        }
+
+        const ghost = {
+          id: -1, x: snap.x, y: snap.y, teeth: ui.placeTeeth, layer: ui.placeLayer,
+          angle: previewAngle, omega: 0, isMotor: ui.tool === 'motor',
+          isTarget: false, locked: false, hasPin: false, jammed: snap.kind === 'overlap'
+        };
+        drawGear(ghost, 0.52);
+
+        // Snap Ring & Tag
+        if (snap.kind !== 'free') {
+          ctx.save();
+          const ringColor = snap.kind === 'mesh' ? palette.snapMesh
+            : snap.kind === 'coaxial' ? palette.snapCoax
+            : palette.snapBad;
+          ctx.beginPath();
+          ctx.arc(snap.x, snap.y, R + 5, 0, Math.PI * 2);
+          ctx.strokeStyle = ringColor;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (snap.label) {
+            ctx.font = '600 11px sans-serif';
+            const tw = ctx.measureText(snap.label).width;
+            ctx.beginPath();
+            ctx.roundRect(snap.x - tw / 2 - 7, snap.y - R - 28, tw + 14, 20, 5);
+            ctx.fillStyle = palette.labelBg;
+            ctx.fill();
+            ctx.strokeStyle = ringColor;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.fillStyle = ringColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(snap.label, snap.x, snap.y - R - 17.5);
+          }
+          ctx.restore();
+        }
+      } else if (ui.tool === 'belt' && ui.beltStartGearId !== null) {
+        const gA = getGear(ui.beltStartGearId);
+        if (gA) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(gA.x, gA.y);
+          ctx.lineTo(ui.mouseWorld.x, ui.mouseWorld.y);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([7, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      } else if (ui.tool === 'piston' && ui.pistonStartGearId !== null) {
+        const g = getGear(ui.pistonStartGearId);
+        if (g) {
+          const rx = ui.altKey ? ui.mouseWorld.x : Math.round(ui.mouseWorld.x / GRID_SIZE) * GRID_SIZE;
+          const ry = ui.altKey ? ui.mouseWorld.y : Math.round(ui.mouseWorld.y / GRID_SIZE) * GRID_SIZE;
+          const { rodLength, side } = computeAutoRod(g, 0.60, rx, ry, ui.placeRailAngle);
+          const tempP = {
+            id: -1, gearId: g.id, crankRatio: 0.60, crankOffset: 0,
+            railX: rx, railY: ry, railAngle: ui.placeRailAngle, rodLength, side,
+            sliderPos: 0, sliderVel: 0, headX: rx, headY: ry, pinX: g.x, pinY: g.y
+          };
+          // Compute instant preview pin & head
+          const r = pitchRadius(g.teeth) * 0.60;
+          tempP.pinX = g.x + Math.cos(g.angle) * r;
+          tempP.pinY = g.y + Math.sin(g.angle) * r;
+          const ux = Math.cos(tempP.railAngle), uy = Math.sin(tempP.railAngle);
+          const nx = -uy, ny = ux;
+          const dx = tempP.pinX - rx, dy = tempP.pinY - ry;
+          const h = dx * nx + dy * ny;
+          const s = (dx * ux + dy * uy) + side * Math.sqrt(Math.max(0, rodLength * rodLength - h * h));
+          tempP.sliderPos = s;
+          tempP.headX = rx + ux * s;
+          tempP.headY = ry + uy * s;
+
+          ctx.save();
+          ctx.globalAlpha = 0.62;
+          drawPiston(tempP);
+          ctx.restore();
+        }
+      } else if (ui.tool === 'chime') {
+        const cx = ui.altKey ? ui.mouseWorld.x : Math.round(ui.mouseWorld.x / 10) * 10;
+        const cy = ui.altKey ? ui.mouseWorld.y : Math.round(ui.mouseWorld.y / 10) * 10;
+        ctx.save();
+        ctx.globalAlpha = 0.6;
+        drawChime({ id: -1, x: cx, y: cy, noteIdx: ui.placeNoteIdx, ringEnergy: 0 });
+        ctx.restore();
+      }
+    }
+
+    function renderFrame() {
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      drawPegboard();
+
+      ctx.save();
+      ctx.translate(cam.x, cam.y);
+      ctx.scale(cam.zoom, cam.zoom);
+
+      // Render order for realistic 2.5D workshop depth:
+      // 1) Layer 0 Gears (Brass)
+      for (const g of state.gears) if (g.layer === 0) drawGear(g);
+      // 2) Drive Belts
+      for (const b of state.belts) drawBelt(b);
+      // 3) Layer 1 Gears (Steel, elevated)
+      for (const g of state.gears) if (g.layer === 1) drawGear(g);
+      // 4) Coaxial Hex Bolts
+      drawCoaxialPins();
+      // 5) Crank-Slider Pistons & Connecting Rods
+      for (const p of state.pistons) drawPiston(p);
+      // 6) Brass Chimes
+      for (const c of state.chimes) drawChime(c);
+      // 7) Ripples & Sparks
+      drawParticles();
+      // 8) Tool Placement Ghost
+      drawToolPreview();
+      // 9) Live RPM / Target Telemetry Badges
+      drawOverlays();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 13. HIT TESTING & POINTER INTERACTION
+    // =========================================================================
+    function hitTestGear(wx, wy, preferLayer = null) {
+      // Check top layer first (Layer 1 above Layer 0)
+      const sorted = [...state.gears].sort((a, b) => {
+        if (preferLayer !== null) {
+          if (a.layer === preferLayer && b.layer !== preferLayer) return -1;
+          if (b.layer === preferLayer && a.layer !== preferLayer) return 1;
+        }
+        return b.layer - a.layer;
+      });
+      for (const g of sorted) {
+        const hitR = pitchRadius(g.teeth) + 4;
+        if (Math.hypot(wx - g.x, wy - g.y) <= hitR) return g;
+      }
+      return null;
+    }
+
+    function hitTestChime(wx, wy) {
+      for (let i = state.chimes.length - 1; i >= 0; i--) {
+        const c = state.chimes[i];
+        if (Math.hypot(wx - c.x, wy - c.y) <= 18) return c;
+      }
+      return null;
+    }
+
+    function hitTestPiston(wx, wy) {
+      for (let i = state.pistons.length - 1; i >= 0; i--) {
+        const p = state.pistons[i];
+        const g = getGear(p.gearId);
+        const r = g ? pitchRadius(g.teeth) * p.crankRatio : 30;
+        const halfLen = Math.max(48, r + 26);
+        const dx = wx - p.railX, dy = wy - p.railY;
+        const ux = Math.cos(p.railAngle), uy = Math.sin(p.railAngle);
+        const lx = dx * ux + dy * uy;
+        const ly = -dx * uy + dy * ux;
+        if (Math.abs(lx) <= halfLen + 4 && Math.abs(ly) <= 18) return p;
+      }
+      return null;
+    }
+
+    function pointToSegDist(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+      const t = clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0, 1);
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function hitTestBelt(wx, wy) {
+      for (let i = state.belts.length - 1; i >= 0; i--) {
+        const b = state.belts[i];
+        const gA = getGear(b.gearA), gB = getGear(b.gearB);
+        if (!gA || !gB) continue;
+        const geom = computeBeltGeometry(gA, gB, b.crossed);
+        if (!geom) continue;
+        const d1 = pointToSegDist(wx, wy, geom.t1a.x, geom.t1a.y, geom.t2a.x, geom.t2a.y);
+        const d2 = pointToSegDist(wx, wy, geom.t1b.x, geom.t1b.y, geom.t2b.x, geom.t2b.y);
+        if (Math.min(d1, d2) <= 9) return b;
+      }
+      return null;
+    }
+
+    function hitTestAny(wx, wy) {
+      const ch = hitTestChime(wx, wy);
+      if (ch) return { type: 'chime', item: ch };
+      const p = hitTestPiston(wx, wy);
+      if (p) return { type: 'piston', item: p };
+      const g = hitTestGear(wx, wy);
+      if (g) return { type: 'gear', item: g };
+      const b = hitTestBelt(wx, wy);
+      if (b) return { type: 'belt', item: b };
+      return null;
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { sx: e.clientX - rect.left, sy: e.clientY - rect.top };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      const { sx, sy } = getCanvasCoords(e);
+      const w = screenToWorld(sx, sy);
+      ui.mouseScreen = { x: sx, y: sy };
+      ui.mouseWorld = w;
+      ui.pointerInside = true;
+
+      // Middle click or Right click -> Pan camera
+      if (e.button === 1 || e.button === 2) {
+        ui.pan = { startX: sx, startY: sy, camX: cam.x, camY: cam.y };
+        return;
+      }
+
+      if (ui.tool === 'hand') {
+        const g = hitTestGear(w.x, w.y);
+        if (g) {
+          ui.handCrank.active = true;
+          ui.handCrank.gearId = g.id;
+          ui.handCrank.lastPointerAngle = Math.atan2(w.y - g.y, w.x - g.x);
+          ui.handCrank.omega = 0;
+          ui.selected = { type: 'gear', id: g.id };
+          updateInspector();
+        } else {
+          ui.pan = { startX: sx, startY: sy, camX: cam.x, camY: cam.y };
+        }
+        return;
+      }
+
+      if (ui.tool === 'gear') {
+        const snap = findSnapPosition(w.x, w.y, ui.placeTeeth, ui.placeLayer);
+        if (snap.kind === 'overlap') {
+          playSnapClick(220);
+          return;
+        }
+        pushHistory();
+        const g = addGear(snap.x, snap.y, ui.placeTeeth, { layer: ui.placeLayer });
+        rebuildTopology(true);
+        ui.selected = { type: 'gear', id: g.id };
+        playSnapClick(snap.kind === 'coaxial' ? 880 : 640);
+        updateInspector();
+        return;
+      }
+
+      if (ui.tool === 'motor') {
+        const hitG = hitTestGear(w.x, w.y);
+        if (hitG && !hitG.isTarget && !hitG.locked) {
+          pushHistory();
+          hitG.isMotor = !hitG.isMotor;
+          rebuildTopology(false);
+          ui.selected = { type: 'gear', id: hitG.id };
+          playSnapClick(740);
+          updateInspector();
+          return;
+        }
+        const snap = findSnapPosition(w.x, w.y, ui.placeTeeth, ui.placeLayer);
+        if (snap.kind === 'overlap') return;
+        pushHistory();
+        const g = addGear(snap.x, snap.y, ui.placeTeeth, {
+          layer: ui.placeLayer, isMotor: true, motorRpm: 30, motorTorque: 10
+        });
+        rebuildTopology(true);
+        ui.selected = { type: 'gear', id: g.id };
+        playSnapClick(760);
+        updateInspector();
+        return;
+      }
+
+      if (ui.tool === 'belt') {
+        const g = hitTestGear(w.x, w.y);
+        if (!g) {
+          ui.beltStartGearId = null;
+          updateToolHint();
+          return;
+        }
+        if (ui.beltStartGearId === null) {
+          ui.beltStartGearId = g.id;
+          playSnapClick(520);
+          updateToolHint();
+        } else if (ui.beltStartGearId === g.id) {
+          ui.beltStartGearId = null;
+          updateToolHint();
+        } else {
+          pushHistory();
+          const b = addBelt(ui.beltStartGearId, g.id, false);
+          ui.beltStartGearId = null;
+          rebuildTopology(false);
+          if (b) ui.selected = { type: 'belt', id: b.id };
+          playSnapClick(780);
+          updateToolHint();
+          updateInspector();
+        }
+        return;
+      }
+
+      if (ui.tool === 'piston') {
+        if (ui.pistonStartGearId === null) {
+          const g = hitTestGear(w.x, w.y);
+          if (g) {
+            ui.pistonStartGearId = g.id;
+            playSnapClick(540);
+            updateToolHint();
+          }
+        } else {
+          const rx = ui.altKey ? w.x : Math.round(w.x / GRID_SIZE) * GRID_SIZE;
+          const ry = ui.altKey ? w.y : Math.round(w.y / GRID_SIZE) * GRID_SIZE;
+          pushHistory();
+          const p = addPiston(ui.pistonStartGearId, rx, ry, ui.placeRailAngle, 0.60, 0);
+          ui.pistonStartGearId = null;
+          if (p) ui.selected = { type: 'piston', id: p.id };
+          updatePistons(0, false);
+          playSnapClick(760);
+          updateToolHint();
+          updateInspector();
+        }
+        return;
+      }
+
+      if (ui.tool === 'chime') {
+        const cx = ui.altKey ? w.x : Math.round(w.x / 10) * 10;
+        const cy = ui.altKey ? w.y : Math.round(w.y / 10) * 10;
+        pushHistory();
+        const c = addChime(cx, cy, ui.placeNoteIdx);
+        ui.placeNoteIdx = (ui.placeNoteIdx + 1) % CHIME_NOTES.length;
+        ui.selected = { type: 'chime', id: c.id };
+        triggerChime(c, 0.75);
+        updateInspector();
+        return;
+      }
+
+      if (ui.tool === 'delete') {
+        const hit = hitTestAny(w.x, w.y);
+        if (hit) {
+          if (deleteEntity(hit.type, hit.item.id)) {
+            playSnapClick(320);
+          }
+        }
+        return;
+      }
+
+      // Default: Select / Drag
+      const hit = hitTestAny(w.x, w.y);
+      if (hit) {
+        ui.selected = { type: hit.type, id: hit.item.id };
+        updateInspector();
+        if (hit.type === 'gear' && !hit.item.locked) {
+          ui.drag = {
+            type: 'gear', id: hit.item.id,
+            offsetX: hit.item.x - w.x, offsetY: hit.item.y - w.y,
+            moved: false, snapSaved: false
+          };
+        } else if (hit.type === 'piston') {
+          ui.drag = {
+            type: 'piston', id: hit.item.id,
+            offsetX: hit.item.railX - w.x, offsetY: hit.item.railY - w.y,
+            moved: false, snapSaved: false
+          };
+        } else if (hit.type === 'chime') {
+          ui.drag = {
+            type: 'chime', id: hit.item.id,
+            offsetX: hit.item.x - w.x, offsetY: hit.item.y - w.y,
+            moved: false, snapSaved: false
+          };
+        }
+      } else {
+        ui.selected = null;
+        updateInspector();
+        ui.pan = { startX: sx, startY: sy, camX: cam.x, camY: cam.y };
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const { sx, sy } = getCanvasCoords(e);
+      const w = screenToWorld(sx, sy);
+      ui.mouseScreen = { x: sx, y: sy };
+      ui.mouseWorld = w;
+      ui.pointerInside = true;
+
+      if (ui.pan) {
+        cam.x = ui.pan.camX + (sx - ui.pan.startX);
+        cam.y = ui.pan.camY + (sy - ui.pan.startY);
+        return;
+      }
+
+      if (ui.handCrank.active && ui.handCrank.gearId !== null) {
+        const g = getGear(ui.handCrank.gearId);
+        if (g) {
+          const curAng = Math.atan2(w.y - g.y, w.x - g.x);
+          const dAng = normalizeAngle(curAng - ui.handCrank.lastPointerAngle);
+          ui.handCrank.lastPointerAngle = curAng;
+          // Smooth target angular velocity (~60Hz estimate)
+          const instOmega = clamp(dAng * 58, -18, 18);
+          ui.handCrank.omega = ui.handCrank.omega * 0.45 + instOmega * 0.55;
+        }
+        return;
+      }
+
+      if (ui.drag) {
+        if (!ui.drag.snapSaved) {
+          pushHistory();
+          ui.drag.snapSaved = true;
+        }
+        ui.drag.moved = true;
+
+        if (ui.drag.type === 'gear') {
+          const g = getGear(ui.drag.id);
+          if (!g) return;
+          const rawX = w.x + ui.drag.offsetX;
+          const rawY = w.y + ui.drag.offsetY;
+          const snap = findSnapPosition(rawX, rawY, g.teeth, g.layer, g.id);
+          g.x = snap.x;
+          g.y = snap.y;
+          // Auto-recompute attached piston rods smoothly
+          for (const p of state.pistons) {
+            if (p.gearId === g.id) {
+              const auto = computeAutoRod(g, p.crankRatio, p.railX, p.railY, p.railAngle);
+              p.rodLength = auto.rodLength;
+              p.side = auto.side;
+            }
+          }
+          rebuildTopology(true);
+        } else if (ui.drag.type === 'piston') {
+          const p = getPiston(ui.drag.id);
+          if (!p) return;
+          const rawX = w.x + ui.drag.offsetX;
+          const rawY = w.y + ui.drag.offsetY;
+          p.railX = ui.altKey ? rawX : Math.round(rawX / 10) * 10;
+          p.railY = ui.altKey ? rawY : Math.round(rawY / 10) * 10;
+          const g = getGear(p.gearId);
+          if (g) {
+            const auto = computeAutoRod(g, p.crankRatio, p.railX, p.railY, p.railAngle);
+            p.rodLength = auto.rodLength;
+            p.side = auto.side;
+          }
+          updatePistons(0, false);
+        } else if (ui.drag.type === 'chime') {
+          const c = getChime(ui.drag.id);
+          if (!c) return;
+          const rawX = w.x + ui.drag.offsetX;
+          const rawY = w.y + ui.drag.offsetY;
+          c.x = ui.altKey ? rawX : Math.round(rawX / 5) * 5;
+          c.y = ui.altKey ? rawY : Math.round(rawY / 5) * 5;
+        }
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (ui.drag && ui.drag.moved) {
+        playSnapClick(580);
+        updateInspector();
+      }
+      ui.drag = null;
+      ui.pan = null;
+      ui.handCrank.active = false;
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      ui.pointerInside = false;
+    });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      // If placing piston rail, Shift+Wheel rotates rail angle
+      if (ui.tool === 'piston' && ui.pistonStartGearId !== null && e.shiftKey) {
+        ui.placeRailAngle += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 12);
+        return;
+      }
+      const { sx, sy } = getCanvasCoords(e);
+      const before = screenToWorld(sx, sy);
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      cam.zoom = clamp(cam.zoom * factor, 0.35, 2.2);
+      cam.x = sx - before.x * cam.zoom;
+      cam.y = sy - before.y * cam.zoom;
+      updateZoomLabel();
+    }, { passive: false });
+
+    // =========================================================================
+    // 14. UI CONTROLS & LIVE INSPECTOR
+    // =========================================================================
+    function setTool(tool) {
+      ui.tool = tool;
+      ui.beltStartGearId = null;
+      ui.pistonStartGearId = null;
+
+      document.querySelectorAll('.tool-item').forEach(btn => {
+        const active = btn.dataset.tool === tool;
+        btn.classList.toggle('is-active', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('hover:bg-[var(--secondary)]', !active);
+      });
+
+      canvas.style.cursor = tool === 'hand' ? 'grab'
+        : tool === 'delete' ? 'not-allowed'
+        : tool === 'select' ? 'default'
+        : 'crosshair';
+
+      const compactBar = document.getElementById('compactGearBar');
+      if (compactBar) {
+        const showCompact = (tool === 'gear' || tool === 'motor');
+        compactBar.classList.toggle('hidden', !showCompact);
+      }
+
+      updateToolHint();
+    }
+
+    function updateToolHint() {
+      const el = document.getElementById('toolHintPill');
+      if (!el) return;
+      const hints = {
+        select: '拖拽零件可智能吸附啮合；拖动画布空白处平移，滚轮缩放',
+        hand: '按住任意无电机齿轮绕圆心划圈，即可手摇驱动整套机构',
+        gear: `点击放置 ${ui.placeTeeth}T 齿轮（${ui.placeLayer === 0 ? '底盘 A' : '表层 B'}）· 按 Q 切层，靠近齿轮自动吸附`,
+        motor: '点击空白处放置电机齿轮，或点击已有齿轮切换电机开关',
+        belt: ui.beltStartGearId === null ? '点击第 1 个齿轮作为皮带起点' : '点击第 2 个齿轮完成皮带连接（选中皮带可切换交叉反向）',
+        piston: ui.pistonStartGearId === null ? '点击要安装曲柄销的齿轮' : '点击放置活塞导轨（按 R 旋转导轨角度）',
+        chime: `点击放置铜铃（当前音高 ${CHIME_NOTES[ui.placeNoteIdx].name}）· 靠近拨片或活塞末端即可发声`,
+        delete: '点击任意齿轮、皮带、活塞或铜铃将其删除（锁定关卡件除外）'
+      };
+      el.textContent = hints[ui.tool] || '';
+    }
+
+    function updatePlaceButtons() {
+      document.getElementById('lblPlaceTeeth').textContent = ui.placeTeeth + 'T';
+      document.querySelectorAll('.teeth-opt').forEach(btn => {
+        const active = Number(btn.dataset.teeth) === ui.placeTeeth;
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+      });
+      document.querySelectorAll('.layer-opt').forEach(btn => {
+        const active = Number(btn.dataset.layer) === ui.placeLayer;
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+      });
+      updateToolHint();
+    }
+
+    function updatePlayButton() {
+      document.getElementById('playIcon').textContent = ui.running ? '❚❚' : '▶';
+      document.getElementById('playLabel').textContent = ui.running ? '运行中' : '已暂停';
+    }
+
+    function updateStatusBadge() {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      if (state.systemJammed) {
+        dot.style.background = 'var(--error)';
+        txt.textContent = '⚠ ' + (state.jamMessages[0] || '机构卡死');
+      } else if (state.challengeWon) {
+        dot.style.background = 'var(--success)';
+        txt.textContent = '🏆 挑战达成';
+      } else if (!ui.running) {
+        dot.style.background = 'var(--muted-foreground)';
+        txt.textContent = '已暂停仿真';
+      } else {
+        dot.style.background = 'var(--success)';
+        txt.textContent = `运转正常 · ${state.gears.length} 齿轮`;
+      }
+    }
+
+    function updateChallengeBanner() {
+      const banner = document.getElementById('challengeBanner');
+      if (!state.challenge) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      document.getElementById('challengeTitle').textContent = state.challenge.title;
+      document.getElementById('challengeDesc').textContent = state.challenge.desc;
+      document.getElementById('challengeProgressBar').style.width = '0%';
+      document.getElementById('challengeBadge').textContent = '进行中';
+    }
+
+    function showVictoryModal() {
+      const modal = document.getElementById('victoryModal');
+      document.getElementById('victoryStats').textContent =
+        `共使用 ${state.gears.length} 个齿轮、${state.belts.length} 条皮带，传动平稳无冲突！`;
+      modal.classList.remove('hidden');
+      updateStatusBadge();
+    }
+
+    function hideVictoryModal() {
+      document.getElementById('victoryModal').classList.add('hidden');
+    }
+
+    function updateInspector() {
+      const titleEl = document.getElementById('inspectorTitle');
+      const bodyEl = document.getElementById('inspectorBody');
+
+      if (!ui.selected) {
+        titleEl.textContent = '工作台总览';
+        const motors = state.gears.filter(g => g.isMotor).length;
+        const maxRpm = state.gears.reduce((m, g) => Math.max(m, Math.abs(radToRpm(g.omega))), 0);
+        const maxTorque = state.gears.reduce((m, g) => Math.max(m, g.torque), 0);
+
+        bodyEl.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">齿轮 / 皮带</div>
+              <div class="text-sm font-mono font-semibold mt-0.5 tabular-nums">${state.gears.length} / ${state.belts.length}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">活塞 / 音铃</div>
+              <div class="text-sm font-mono font-semibold mt-0.5 tabular-nums">${state.pistons.length} / ${state.chimes.length}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">最高转速</div>
+              <div class="text-sm font-mono font-semibold mt-0.5 tabular-nums" id="ovMaxRpm">${maxRpm.toFixed(1)} RPM</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">最大扭矩</div>
+              <div class="text-sm font-mono font-semibold mt-0.5 tabular-nums" id="ovMaxTorque">${maxTorque.toFixed(1)} N·m</div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <div class="font-semibold text-[var(--foreground)]">机械建造小贴士</div>
+            <ul class="space-y-1.5 text-[var(--muted-foreground)] leading-relaxed list-disc pl-4">
+              <li><strong class="text-[var(--foreground)]">复合变速箱：</strong>按 <kbd class="px-1 rounded bg-[var(--secondary)] font-mono">Q</kbd> 切换到表层 B，把小齿轮叠在大齿轮中心即可<strong class="text-[var(--foreground)]">同轴锁定</strong>共享转速。</li>
+              <li><strong class="text-[var(--foreground)]">反向传动：</strong>外啮合齿轮自动反向；选中皮带可切换<strong class="text-[var(--foreground)]">交叉 8 字皮带</strong>实现远距反向。</li>
+              <li><strong class="text-[var(--foreground)]">八音盒机关：</strong>给任意齿轮勾选“安装拨片”，或用曲柄活塞末端去敲击铜铃（记得打开右上角音效！）。</li>
+              <li><strong class="text-[var(--foreground)]">奇环卡死：</strong>三个齿轮互相两两啮合会形成死锁，系统会实时标红告警。</li>
+            </ul>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="font-semibold text-[var(--foreground)]">快捷键</div>
+            <div class="grid grid-cols-2 gap-y-1 text-[var(--muted-foreground)]">
+              <span><kbd class="font-mono text-[var(--foreground)]">Space</kbd> 运行/暂停</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Q</kbd> 切换 A/B 层</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">R</kbd> 旋转活塞轨</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Del</kbd> 删除选中</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Alt</kbd> 自由微调</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Ctrl+Z</kbd> 撤销</span>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Selected Gear Inspector
+      if (ui.selected.type === 'gear') {
+        const g = getGear(ui.selected.id);
+        if (!g) { ui.selected = null; updateInspector(); return; }
+        titleEl.textContent = g.isTarget ? '目标发电机' : (g.isMotor ? '电机齿轮' : `齿轮 #${g.id}`);
+        const rpm = radToRpm(g.omega);
+        const dirText = Math.abs(rpm) < 0.05 ? '静止' : (rpm > 0 ? '顺时针 CW ↻' : '逆时针 CCW ↺');
+        const hasCoaxPartner = state.gears.some(o => o.id !== g.id && o.layer !== g.layer && Math.hypot(o.x - g.x, o.y - g.y) <= COAX_TOL);
+
+        bodyEl.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">实时转速</div>
+              <div id="inspGearRpm" class="text-sm font-mono font-semibold mt-0.5 tabular-nums">${rpm >= 0.05 ? '+' : ''}${rpm.toFixed(1)} RPM</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">传递扭矩</div>
+              <div id="inspGearTorque" class="text-sm font-mono font-semibold mt-0.5 tabular-nums">${g.torque.toFixed(1)} N·m</div>
+            </div>
+          </div>
+          <div class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-between">
+            <span class="text-[var(--muted-foreground)]">运行状态</span>
+            <span id="inspGearState" class="font-medium ${g.jammed ? 'text-[var(--error)]' : ''}">${g.jammed ? '⚠ ' + g.jamReason : dirText}</span>
+          </div>
+
+          ${g.isTarget ? `
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">目标要求</div>
+              <div class="text-sm font-mono font-semibold text-[var(--success)] mt-0.5">${g.targetRpm >= 0 ? '+' : ''}${g.targetRpm} RPM (${g.targetRpm >= 0 ? '顺时针' : '逆时针'})</div>
+            </div>
+          ` : ''}
+
+          <div class="space-y-2 pt-1 ${g.locked ? 'opacity-50 pointer-events-none' : ''}">
+            <div class="flex items-center justify-between">
+              <span class="text-[var(--muted-foreground)]">齿数 (模数固定)</span>
+              <span class="font-mono font-semibold">${g.teeth}T</span>
+            </div>
+            <div class="grid grid-cols-6 gap-1">
+              ${TEETH_OPTIONS.map(t => `
+                <button data-set-teeth="${t}" class="h-7 rounded border font-mono text-xs cursor-pointer ${g.teeth === t ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">${t}</button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[var(--muted-foreground)]">装配图层</span>
+              <div class="flex gap-1">
+                <button data-set-layer="0" class="h-7 px-2.5 rounded border text-xs cursor-pointer ${g.layer === 0 ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">底盘 A (铜)</button>
+                <button data-set-layer="1" class="h-7 px-2.5 rounded border text-xs cursor-pointer ${g.layer === 1 ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">表层 B (钢)</button>
+              </div>
+            </div>
+          </div>
+
+          ${!g.isTarget && !g.locked ? `
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="font-medium">⚡ 设为动力电机</span>
+                <input id="chkIsMotor" type="checkbox" ${g.isMotor ? 'checked' : ''} class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+              </label>
+
+              ${g.isMotor ? `
+                <div class="space-y-1.5 pt-1 border-t border-[var(--border)]">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[var(--muted-foreground)]">电机转速</span>
+                    <div class="flex items-center gap-1.5">
+                      <span id="lblMotorRpm" class="font-mono font-semibold tabular-nums">${g.motorRpm >= 0 ? '+' : ''}${g.motorRpm} RPM</span>
+                      <button id="btnReverseMotor" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs cursor-pointer" title="反转方向">⇄</button>
+                    </div>
+                  </div>
+                  <input id="rngMotorRpm" type="range" min="-120" max="120" step="5" value="${g.motorRpm}" class="w-full" />
+
+                  <div class="flex items-center justify-between pt-1">
+                    <span class="text-[var(--muted-foreground)]">输入扭矩</span>
+                    <span id="lblMotorTorque" class="font-mono font-semibold tabular-nums">${g.motorTorque} N·m</span>
+                  </div>
+                  <input id="rngMotorTorque" type="range" min="2" max="50" step="2" value="${g.motorTorque}" class="w-full" />
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="font-medium">♪ 安装敲击拨片</span>
+              <input id="chkHasPin" type="checkbox" ${g.hasPin ? 'checked' : ''} class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+            </label>
+            ${!hasCoaxPartner ? `
+              <button id="btnAddCoax" class="w-full h-8 rounded-md bg-[var(--secondary)] hover:opacity-90 text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
+                + 在${g.layer === 0 ? '表层 B' : '底盘 A'}叠加同轴齿轮
+              </button>
+            ` : `
+              <div class="text-[var(--muted-foreground)] text-xs">✓ 已绑定同轴复合齿轮</div>
+            `}
+          </div>
+
+          ${!g.locked ? `
+            <button id="btnDeleteSelected" class="w-full h-8 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-medium cursor-pointer">
+              删除该齿轮
+            </button>
+          ` : `<div class="text-[var(--muted-foreground)] text-center">🔒 关卡固定部件</div>`}
+        `;
+
+        // Bind gear inspector events
+        bodyEl.querySelectorAll('[data-set-teeth]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            pushHistory();
+            g.teeth = Number(btn.dataset.teeth);
+            rebuildTopology(true);
+            updateInspector();
+          });
+        });
+        bodyEl.querySelectorAll('[data-set-layer]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            pushHistory();
+            g.layer = Number(btn.dataset.layer);
+            rebuildTopology(true);
+            updateInspector();
+          });
+        });
+        const chkMotor = document.getElementById('chkIsMotor');
+        if (chkMotor) chkMotor.addEventListener('change', () => {
+          pushHistory();
+          g.isMotor = chkMotor.checked;
+          rebuildTopology(false);
+          updateInspector();
+        });
+        const rngRpm = document.getElementById('rngMotorRpm');
+        if (rngRpm) rngRpm.addEventListener('input', () => {
+          g.motorRpm = Number(rngRpm.value);
+          document.getElementById('lblMotorRpm').textContent = (g.motorRpm >= 0 ? '+' : '') + g.motorRpm + ' RPM';
+          rebuildTopology(false);
+        });
+        const btnRev = document.getElementById('btnReverseMotor');
+        if (btnRev) btnRev.addEventListener('click', () => {
+          pushHistory();
+          g.motorRpm = -g.motorRpm;
+          rebuildTopology(false);
+          updateInspector();
+        });
+        const rngTq = document.getElementById('rngMotorTorque');
+        if (rngTq) rngTq.addEventListener('input', () => {
+          g.motorTorque = Number(rngTq.value);
+          document.getElementById('lblMotorTorque').textContent = g.motorTorque + ' N·m';
+          rebuildTopology(false);
+        });
+        const chkPin = document.getElementById('chkHasPin');
+        if (chkPin) chkPin.addEventListener('change', () => {
+          pushHistory();
+          g.hasPin = chkPin.checked;
+          updateInspector();
+        });
+        const btnCoax = document.getElementById('btnAddCoax');
+        if (btnCoax) btnCoax.addEventListener('click', () => {
+          pushHistory();
+          const newTeeth = g.teeth >= 16 ? 8 : 24;
+          const ng = addGear(g.x, g.y, newTeeth, { layer: g.layer === 0 ? 1 : 0 });
+          rebuildTopology(true);
+          ui.selected = { type: 'gear', id: ng.id };
+          playSnapClick(880);
+          updateInspector();
+        });
+        const btnDel = document.getElementById('btnDeleteSelected');
+        if (btnDel) btnDel.addEventListener('click', () => deleteEntity('gear', g.id));
+        return;
+      }
+
+      // Selected Belt Inspector
+      if (ui.selected.type === 'belt') {
+        const b = getBelt(ui.selected.id);
+        if (!b) { ui.selected = null; updateInspector(); return; }
+        const gA = getGear(b.gearA), gB = getGear(b.gearB);
+        titleEl.textContent = `传动皮带 #${b.id}`;
+        const ratio = gA && gB ? (gA.teeth / gB.teeth).toFixed(2) : '-';
+
+        bodyEl.innerHTML = `
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">连接齿轮</span>
+              <span class="font-mono font-semibold">${gA ? gA.teeth + 'T' : '?'} ↔ ${gB ? gB.teeth + 'T' : '?'}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[var(--muted-foreground)]">传动速比</span>
+              <span class="font-mono font-semibold">${b.crossed ? '反向 ' : '同向 '}×${ratio}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnBeltOpen" class="h-8 rounded-md border font-medium cursor-pointer ${!b.crossed ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">开口 (同向)</button>
+            <button id="btnBeltCross" class="h-8 rounded-md border font-medium cursor-pointer ${b.crossed ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">交叉 8字 (反向)</button>
+          </div>
+
+          <button id="btnDeleteSelected" class="w-full h-8 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-medium cursor-pointer">
+            拆除该皮带
+          </button>
+        `;
+        document.getElementById('btnBeltOpen').addEventListener('click', () => {
+          pushHistory(); b.crossed = false; rebuildTopology(false); updateInspector();
+        });
+        document.getElementById('btnBeltCross').addEventListener('click', () => {
+          pushHistory(); b.crossed = true; rebuildTopology(false); updateInspector();
+        });
+        document.getElementById('btnDeleteSelected').addEventListener('click', () => deleteEntity('belt', b.id));
+        return;
+      }
+
+      // Selected Piston Inspector
+      if (ui.selected.type === 'piston') {
+        const p = getPiston(ui.selected.id);
+        if (!p) { ui.selected = null; updateInspector(); return; }
+        titleEl.textContent = `曲柄连杆活塞 #${p.id}`;
+        const deg = Math.round(((p.railAngle * 180) / Math.PI + 360) % 360);
+        const pct = Math.round(p.crankRatio * 100);
+
+        bodyEl.innerHTML = `
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-[var(--muted-foreground)]">导轨倾角</span>
+                <span id="lblRailDeg" class="font-mono font-semibold">${deg}°</span>
+              </div>
+              <input id="rngRailAngle" type="range" min="0" max="345" step="15" value="${deg}" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-[var(--muted-foreground)]">曲柄偏心距（行程）</span>
+                <span id="lblCrankPct" class="font-mono font-semibold">${pct}%</span>
+              </div>
+              <input id="rngCrankRatio" type="range" min="30" max="80" step="2" value="${pct}" class="w-full" />
+            </div>
+          </div>
+
+          <button id="btnDeleteSelected" class="w-full h-8 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-medium cursor-pointer">
+            删除该活塞机构
+          </button>
+        `;
+
+        const rngDeg = document.getElementById('rngRailAngle');
+        rngDeg.addEventListener('input', () => {
+          p.railAngle = (Number(rngDeg.value) * Math.PI) / 180;
+          document.getElementById('lblRailDeg').textContent = rngDeg.value + '°';
+          const g = getGear(p.gearId);
+          if (g) {
+            const auto = computeAutoRod(g, p.crankRatio, p.railX, p.railY, p.railAngle);
+            p.rodLength = auto.rodLength;
+            p.side = auto.side;
+          }
+          updatePistons(0, false);
+        });
+        const rngCrank = document.getElementById('rngCrankRatio');
+        rngCrank.addEventListener('input', () => {
+          p.crankRatio = Number(rngCrank.value) / 100;
+          document.getElementById('lblCrankPct').textContent = rngCrank.value + '%';
+          const g = getGear(p.gearId);
+          if (g) {
+            const auto = computeAutoRod(g, p.crankRatio, p.railX, p.railY, p.railAngle);
+            p.rodLength = auto.rodLength;
+            p.side = auto.side;
+          }
+          updatePistons(0, false);
+        });
+        document.getElementById('btnDeleteSelected').addEventListener('click', () => deleteEntity('piston', p.id));
+        return;
+      }
+
+      // Selected Chime Inspector
+      if (ui.selected.type === 'chime') {
+        const c = getChime(ui.selected.id);
+        if (!c) { ui.selected = null; updateInspector(); return; }
+        titleEl.textContent = `调音铜铃 #${c.id}`;
+
+        bodyEl.innerHTML = `
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <div class="text-[var(--muted-foreground)]">选择音高（C 大调五声音阶）</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${CHIME_NOTES.map((n, idx) => `
+                <button data-note-idx="${idx}" class="h-8 rounded border font-mono text-xs cursor-pointer ${c.noteIdx === idx ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--card)] border-[var(--border)]'}">${n.name}</button>
+              `).join('')}
+            </div>
+            <button id="btnTestChime" class="w-full h-8 mt-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
+              ♪ 试敲发声
+            </button>
+          </div>
+          <button id="btnDeleteSelected" class="w-full h-8 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-medium cursor-pointer">
+            删除该铜铃
+          </button>
+        `;
+
+        bodyEl.querySelectorAll('[data-note-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            c.noteIdx = Number(btn.dataset.noteIdx);
+            if (!soundEnabled) toggleSound(true);
+            triggerChime(c, 0.85);
+            updateInspector();
+          });
+        });
+        document.getElementById('btnTestChime').addEventListener('click', () => {
+          if (!soundEnabled) toggleSound(true);
+          triggerChime(c, 0.9);
+        });
+        document.getElementById('btnDeleteSelected').addEventListener('click', () => deleteEntity('chime', c.id));
+      }
+    }
+
+    // Light live telemetry refresh (10Hz) without recreating DOM inputs
+    function refreshLiveTelemetry() {
+      if (!ui.selected) {
+        const elRpm = document.getElementById('ovMaxRpm');
+        const elTq = document.getElementById('ovMaxTorque');
+        if (elRpm && elTq) {
+          const maxRpm = state.gears.reduce((m, g) => Math.max(m, Math.abs(radToRpm(g.omega))), 0);
+          const maxTq = state.gears.reduce((m, g) => Math.max(m, g.torque), 0);
+          elRpm.textContent = maxRpm.toFixed(1) + ' RPM';
+          elTq.textContent = maxTq.toFixed(1) + ' N·m';
+        }
+      } else if (ui.selected.type === 'gear') {
+        const g = getGear(ui.selected.id);
+        const elRpm = document.getElementById('inspGearRpm');
+        const elTq = document.getElementById('inspGearTorque');
+        if (g && elRpm && elTq) {
+          const rpm = radToRpm(g.omega);
+          elRpm.textContent = (rpm >= 0.05 ? '+' : '') + rpm.toFixed(1) + ' RPM';
+          elTq.textContent = g.torque.toFixed(1) + ' N·m';
+        }
+      }
+    }
+
+    // =========================================================================
+    // 15. DOM EVENT WIRING & KEYBOARD SHORTCUTS
+    // =========================================================================
+    function toggleSound(forceState = null) {
+      soundEnabled = forceState !== null ? forceState : !soundEnabled;
+      if (soundEnabled) ensureAudio();
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? '音效开' : '静音';
+    }
+
+    document.querySelectorAll('.tool-item').forEach(btn => {
+      btn.addEventListener('click', () => setTool(btn.dataset.tool));
+    });
+
+    document.querySelectorAll('.teeth-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.placeTeeth = Number(btn.dataset.teeth);
+        if (ui.tool !== 'gear' && ui.tool !== 'motor') setTool('gear');
+        updatePlaceButtons();
+      });
+    });
+
+    document.querySelectorAll('.layer-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.placeLayer = Number(btn.dataset.layer);
+        updatePlaceButtons();
+      });
+    });
+
+    document.getElementById('presetSelect').addEventListener('change', (e) => {
+      loadPreset(e.target.value);
+    });
+
+    document.getElementById('btnPlayPause').addEventListener('click', () => {
+      ui.running = !ui.running;
+      updatePlayButton();
+      updateStatusBadge();
+    });
+
+    const SPEEDS = [0.5, 1.0, 2.0];
+    document.getElementById('btnSpeed').addEventListener('click', () => {
+      const idx = (SPEEDS.indexOf(ui.speedMult) + 1) % SPEEDS.length;
+      ui.speedMult = SPEEDS[idx];
+      document.getElementById('btnSpeed').textContent = ui.speedMult.toFixed(1) + '×';
+    });
+
+    function updateThemeIcon() {
+      const el = document.getElementById('themeIcon');
+      if (el) el.textContent = isLightTheme() ? '🌙' : '☀';
+    }
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const nextLight = !isLightTheme();
+      document.documentElement.classList.toggle('light', nextLight);
+      document.documentElement.classList.toggle('dark', !nextLight);
+      updateCanvasTheme();
+      updateThemeIcon();
+      renderFrame();
+    });
+    updateThemeIcon();
+
+    document.getElementById('btnSound').addEventListener('click', () => toggleSound());
+
+    document.getElementById('btnOverlay').addEventListener('click', () => {
+      ui.showOverlay = !ui.showOverlay;
+      document.getElementById('btnOverlay').classList.toggle('opacity-50', !ui.showOverlay);
+    });
+
+    document.getElementById('btnUndo').addEventListener('click', undo);
+    document.getElementById('btnReset').addEventListener('click', () => loadPreset(state.presetId));
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      const cx = canvasW / 2, cy = canvasH / 2;
+      const before = screenToWorld(cx, cy);
+      cam.zoom = clamp(cam.zoom * 1.2, 0.35, 2.2);
+      cam.x = cx - before.x * cam.zoom;
+      cam.y = cy - before.y * cam.zoom;
+      updateZoomLabel();
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      const cx = canvasW / 2, cy = canvasH / 2;
+      const before = screenToWorld(cx, cy);
+      cam.zoom = clamp(cam.zoom / 1.2, 0.35, 2.2);
+      cam.x = cx - before.x * cam.zoom;
+      cam.y = cy - before.y * cam.zoom;
+      updateZoomLabel();
+    });
+    document.getElementById('btnFitView').addEventListener('click', fitView);
+
+    // Mobile inspector toggle
+    const inspPanel = document.getElementById('inspectorPanel');
+    document.getElementById('btnInspectorToggle').addEventListener('click', () => {
+      inspPanel.classList.toggle('hidden');
+      inspPanel.classList.toggle('flex');
+    });
+    document.getElementById('btnCloseInspector').addEventListener('click', () => {
+      inspPanel.classList.add('hidden');
+      inspPanel.classList.remove('flex');
+    });
+
+    // Victory Modal buttons
+    document.getElementById('btnVictoryStay').addEventListener('click', hideVictoryModal);
+    document.getElementById('btnVictoryNext').addEventListener('click', () => {
+      const next = (state.challenge && state.challenge.next) || 'showcase';
+      loadPreset(next);
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      ui.altKey = e.altKey;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      if (key === ' ') {
+        e.preventDefault();
+        ui.running = !ui.running;
+        updatePlayButton();
+        updateStatusBadge();
+      } else if (key === 'v') setTool('select');
+      else if (key === 'h') setTool('hand');
+      else if (key === 'g') setTool('gear');
+      else if (key === 'm') setTool('motor');
+      else if (key === 'b') setTool('belt');
+      else if (key === 'p') setTool('piston');
+      else if (key === 'c') setTool('chime');
+      else if (key === 'x') setTool('delete');
+      else if (key === 'q') {
+        ui.placeLayer = ui.placeLayer === 0 ? 1 : 0;
+        updatePlaceButtons();
+      } else if (key === 'r') {
+        if (ui.tool === 'piston') {
+          ui.placeRailAngle = (ui.placeRailAngle + Math.PI / 12) % (Math.PI * 2);
+        } else if (ui.selected && ui.selected.type === 'piston') {
+          const p = getPiston(ui.selected.id);
+          if (p) {
+            p.railAngle = (p.railAngle + Math.PI / 12) % (Math.PI * 2);
+            const g = getGear(p.gearId);
+            if (g) {
+              const auto = computeAutoRod(g, p.crankRatio, p.railX, p.railY, p.railAngle);
+              p.rodLength = auto.rodLength;
+              p.side = auto.side;
+            }
+            updatePistons(0, false);
+            updateInspector();
+          }
+        }
+      } else if (key === 'delete' || key === 'backspace') {
+        if (ui.selected) {
+          e.preventDefault();
+          deleteEntity(ui.selected.type, ui.selected.id);
+        }
+      } else if (key === 'escape') {
+        ui.beltStartGearId = null;
+        ui.pistonStartGearId = null;
+        ui.selected = null;
+        setTool('select');
+        updateInspector();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      ui.altKey = e.altKey;
+    });
+
+    // Live theme sync
+    window.addEventListener('themechange', () => {
+      updateCanvasTheme();
+      renderFrame();
+    });
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+        updateCanvasTheme();
+        renderFrame();
+      });
+    }
+
+    // ResizeObserver for crisp responsive canvas
+    const ro = new ResizeObserver(() => {
+      resizeCanvas();
+      renderFrame();
+    });
+    ro.observe(document.getElementById('canvasWrap'));
+
+    // =========================================================================
+    // 16. BOOTSTRAP & MAIN ANIMATION LOOP
+    // =========================================================================
+    updateCanvasTheme();
+    resizeCanvas();
+    setTool('select');
+    updatePlaceButtons();
+    loadPreset('showcase');
+
+    let lastTime = performance.now();
+    let hudTimer = 0;
+
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      stepSimulation(dt);
+      renderFrame();
+
+      hudTimer += dt;
+      if (hudTimer >= 0.12) {
+        hudTimer = 0;
+        refreshLiveTelemetry();
+      }
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
