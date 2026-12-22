@@ -6,6 +6,7 @@
   <title>GearCraft 2D — 齿轮与传动机关沙盒</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b45309'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fef3c7'/%3E%3C/svg%3E" />
   <meta name="description" content="浏览器端 2D 齿轮与机械传动沙盒原型：支持精确齿形啮合、双层同轴变速箱、开口/交叉皮带、曲柄连杆滑块、铜铃八音盒与实时力学检测。" />
+  <script src="../site-i18n.js"></script>
   <style>
     :root {
       --background: #14161b;
@@ -61,7 +62,6 @@
       --card-95: rgba(255, 253, 248, 0.95);
     }
 
-    /* Preflight Reset */
     *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: var(--border); }
     html, body {
       margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
@@ -70,6 +70,7 @@
       user-select: none; -webkit-user-select: none;
     }
     h1, h2, p, ul { margin: 0; padding: 0; }
+    a { color: inherit; text-decoration: none; }
     button, input, select { font-family: inherit; font-size: 100%; color: inherit; background: transparent; margin: 0; padding: 0; }
     button { -webkit-appearance: button; }
     svg { display: block; vertical-align: middle; }
@@ -82,10 +83,8 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Accessibility */
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0; }
 
-    /* Position & Z-Index */
     .relative { position: relative; }
     .absolute { position: absolute; }
     .inset-x-0 { left: 0; right: 0; }
@@ -103,7 +102,6 @@
     .z-20 { z-index: 20; }
     .z-30 { z-index: 30; }
 
-    /* Display & Flex/Grid (note: .hidden intentionally placed AFTER .flex/.grid) */
     .flex { display: flex; }
     .grid { display: grid; }
     .hidden { display: none; }
@@ -120,7 +118,6 @@
     .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
-    /* Sizing */
     .w-0 { width: 0; }
     .w-2 { width: 0.5rem; }
     .w-4 { width: 1rem; }
@@ -134,6 +131,7 @@
     .w-screen { width: 100vw; }
     .min-w-0 { min-width: 0; }
     .max-w-\[220px\] { max-width: 220px; }
+    .max-w-\[230px\] { max-width: 230px; }
     .max-w-\[calc\(100\%-120px\)\] { max-width: calc(100% - 120px); }
     .h-1\.5 { height: 0.375rem; }
     .h-2 { height: 0.5rem; }
@@ -147,7 +145,7 @@
     .h-screen { height: 100vh; }
     .min-h-0 { min-height: 0; }
 
-    /* Spacing */
+    .gap-0\.5 { gap: 0.125rem; }
     .gap-1 { gap: 0.25rem; }
     .gap-1\.5 { gap: 0.375rem; }
     .gap-2 { gap: 0.5rem; }
@@ -187,12 +185,10 @@
     .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
     .space-y-3\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
 
-    /* Overflow */
     .overflow-hidden { overflow: hidden; }
     .overflow-x-auto { overflow-x: auto; }
     .overflow-y-auto { overflow-y: auto; }
 
-    /* Borders & Radius */
     .border { border-width: 1px; }
     .border-t { border-top-width: 1px; }
     .border-r { border-right-width: 1px; }
@@ -206,7 +202,6 @@
     .rounded-xl { border-radius: 0.75rem; }
     .rounded-full { border-radius: 9999px; }
 
-    /* Backgrounds & Colors */
     .bg-\[var\(--background\)\] { background-color: var(--background); }
     .bg-\[var\(--card\)\] { background-color: var(--card); }
     .bg-\[var\(--card\)\]\/85 { background-color: var(--card-85); }
@@ -223,7 +218,6 @@
     .text-\[var\(--error\)\] { color: var(--error); }
     .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
 
-    /* Typography */
     .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .font-medium { font-weight: 500; }
@@ -245,11 +239,11 @@
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .list-disc { list-style-type: disc; }
 
-    /* Effects, Transitions & Interactivity */
     .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.08); }
     .shadow-md { box-shadow: 0 4px 10px -1px rgba(0, 0, 0, 0.14), 0 2px 4px -2px rgba(0, 0, 0, 0.08); }
     .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.12); }
     .backdrop-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .opacity-40 { opacity: 0.4; }
     .opacity-50 { opacity: 0.5; }
     .opacity-75 { opacity: 0.75; }
     .cursor-pointer { cursor: pointer; }
@@ -258,7 +252,6 @@
     .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
     .duration-150 { transition-duration: 150ms; }
 
-    /* States */
     .hover\:bg-\[var\(--secondary\)\]:hover { background-color: var(--secondary); }
     .hover\:opacity-90:hover { opacity: 0.9; }
     .focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
@@ -266,10 +259,10 @@
     .focus\:ring-\[var\(--primary\)\]:focus { box-shadow: 0 0 0 1px var(--primary); }
     .disabled\:opacity-40:disabled { opacity: 0.4; cursor: default; }
 
-    /* Responsive sm: >= 640px */
     @media (min-width: 640px) {
       .sm\:flex { display: flex; }
       .sm\:inline { display: inline; }
+      .sm\:inline-flex { display: inline-flex; }
       .sm\:hidden { display: none; }
       .sm\:flex-initial { flex: 0 1 auto; }
       .sm\:ml-1 { margin-left: 0.25rem; }
@@ -282,7 +275,6 @@
       .sm\:w-80 { width: 20rem; }
     }
 
-    /* Responsive md: >= 768px */
     @media (min-width: 768px) {
       .md\:block { display: block; }
       .md\:inline { display: inline; }
@@ -293,7 +285,6 @@
       .md\:justify-start { justify-content: flex-start; }
     }
 
-    /* Responsive lg: >= 1024px */
     @media (min-width: 1024px) {
       .lg\:flex { display: flex; }
       .lg\:hidden { display: none; }
@@ -307,65 +298,71 @@
   <!-- Top Header Bar -->
   <header class="shrink-0 h-12 px-3 flex items-center justify-between gap-2 bg-[var(--card)] border-b border-[var(--border)] z-20">
     <div class="flex items-center gap-2 min-w-0 flex-1">
-      <div class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+      <a href="../" data-i18n-title="tipHome" title="返回 sryimnoob.com 主页" class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 shadow-sm hover:opacity-90">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
-      </div>
+      </a>
       <div class="hidden sm:flex flex-col leading-tight min-w-0 shrink-0">
         <h1 class="text-sm font-semibold tracking-tight truncate">GearCraft 2D</h1>
-        <span class="text-xs text-[var(--muted-foreground)] truncate">齿轮与传动机关沙盒</span>
+        <span data-i18n="appSubtitle" class="text-xs text-[var(--muted-foreground)] truncate">齿轮与传动机关沙盒</span>
       </div>
 
       <!-- Preset / Challenge Selector -->
       <div class="flex items-center min-w-0 flex-1 sm:flex-initial sm:ml-1">
-        <label for="presetSelect" class="sr-only">选择场景或挑战</label>
-        <select id="presetSelect" class="h-8 px-2 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-[var(--primary)] w-full min-w-0 max-w-[220px] truncate">
-          <option value="showcase">展示：双活塞发条八音盒</option>
-          <option value="compound">展示：三级复合变速箱 (1:9)</option>
-          <option value="challenge1">挑战 1：逆向倍速传动</option>
-          <option value="challenge2">挑战 2：6 倍减速增扭机</option>
-          <option value="challenge3">挑战 3：双输出差速分动箱</option>
-          <option value="empty">空白工作台</option>
+        <label for="presetSelect" data-i18n="selectPresetAria" class="sr-only">选择场景或挑战</label>
+        <select id="presetSelect" class="h-8 px-2 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-[var(--primary)] w-full min-w-0 max-w-[230px] truncate">
+          <option value="showcase" data-i18n="presetShowcase">展示：双活塞发条八音盒</option>
+          <option value="compound" data-i18n="presetCompound">展示：三级复合变速箱 (1:9)</option>
+          <option value="challenge1" data-i18n="presetCh1">挑战 1：逆向倍速传动</option>
+          <option value="challenge2" data-i18n="presetCh2">挑战 2：6 倍减速增扭机</option>
+          <option value="challenge3" data-i18n="presetCh3">挑战 3：双输出差速分动箱</option>
+          <option value="empty" data-i18n="presetEmpty">空白工作台</option>
         </select>
       </div>
     </div>
 
     <!-- Playback & System Controls -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btnPlayPause" title="运行/暂停 (Space)" class="tool-btn h-8 px-2.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium flex items-center gap-1.5 cursor-pointer">
+      <button id="btnPlayPause" data-i18n-title="tipPlayPause" title="运行/暂停 (Space)" class="tool-btn h-8 px-2.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium flex items-center gap-1.5 cursor-pointer">
         <span id="playIcon">❚❚</span>
         <span id="playLabel" class="hidden sm:inline">运行中</span>
       </button>
 
-      <button id="btnSpeed" title="切换仿真倍速" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-mono tabular-nums cursor-pointer">
+      <button id="btnSpeed" data-i18n-title="tipSpeed" title="切换仿真倍速" class="tool-btn hidden sm:inline-flex items-center justify-center h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-mono tabular-nums cursor-pointer">
         1.0×
       </button>
 
-      <button id="btnTheme" title="切换浅色/深色主题" class="tool-btn h-8 w-8 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center cursor-pointer">
+      <button id="btnTheme" data-i18n-title="tipTheme" title="切换浅色/深色主题" class="tool-btn h-8 w-8 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center cursor-pointer">
         <span id="themeIcon">☀</span>
       </button>
-
-      <button id="btnSound" title="开启/关闭铜铃音效" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center gap-1 cursor-pointer">
+      <button id="btnSound" data-i18n-title="tipSound" title="开启/关闭铜铃音效" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center gap-1 cursor-pointer">
         <span id="soundIcon">🔇</span>
         <span class="hidden md:inline" id="soundLabel">静音</span>
       </button>
 
-      <button id="btnOverlay" title="显示/隐藏转速与受力数据层" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hidden sm:flex items-center gap-1 cursor-pointer">
-        <span>数据</span>
+      <button id="btnOverlay" data-i18n-title="tipOverlay" title="显示/隐藏转速与受力数据层" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hidden sm:flex items-center gap-1 cursor-pointer">
+        <span data-i18n="btnData">数据</span>
       </button>
 
-      <button id="btnUndo" title="撤销 (Ctrl+Z)" class="tool-btn h-8 w-8 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center justify-center cursor-pointer disabled:opacity-40" disabled>
+      <button id="btnUndo" data-i18n-title="tipUndo" title="撤销 (Ctrl+Z)" class="tool-btn hidden sm:flex h-8 w-8 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] items-center justify-center cursor-pointer disabled:opacity-40" disabled>
         ↶
       </button>
 
-      <button id="btnReset" title="重置当前场景" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer hidden md:inline-flex items-center">
+      <button id="btnReset" data-i18n="btnReset" data-i18n-title="tipReset" title="重置当前场景" class="tool-btn h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer hidden md:inline-flex items-center">
         重置
       </button>
 
+      <!-- Site-wide EN / 中文 Language Toggle -->
+      <button id="btnLang" data-i18n-title="tipLang" title="Switch Language / 切换中英文" class="tool-btn h-8 px-1.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] flex items-center gap-0.5 font-mono text-xs cursor-pointer" aria-label="Switch Language">
+        <span id="langOptEn" class="px-1 py-0.5 rounded leading-none">EN</span>
+        <span class="opacity-40 leading-none">/</span>
+        <span id="langOptZh" class="px-1 py-0.5 rounded leading-none">中</span>
+      </button>
+
       <!-- Mobile Inspector Toggle -->
-      <button id="btnInspectorToggle" title="展开/收起属性面板" class="tool-btn lg:hidden h-8 px-2.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
+      <button id="btnInspectorToggle" data-i18n="btnProps" data-i18n-title="tipInspector" title="展开/收起属性面板" class="tool-btn lg:hidden h-8 px-2 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
         属性
       </button>
     </div>
@@ -374,60 +371,60 @@
   <!-- Main Workspace Area -->
   <main class="flex-1 min-h-0 flex relative overflow-hidden">
 
-    <!-- Left Tool Palette (Desktop Vertical / Mobile Bottom Floating) -->
+    <!-- Left Tool Palette -->
     <aside id="toolPalette" class="hidden sm:flex shrink-0 w-16 md:w-44 bg-[var(--card)] border-r border-[var(--border)] flex-col justify-between p-2 gap-2 overflow-y-auto z-10">
       <div class="space-y-1.5">
-        <div class="hidden md:block px-1.5 pt-0.5 pb-1 text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">建造工具</div>
+        <div data-i18n="toolsHeader" class="hidden md:block px-1.5 pt-0.5 pb-1 text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">建造工具</div>
 
-        <button data-tool="select" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="选择 / 拖拽零件 (V)">
+        <button data-tool="select" data-i18n-title="tipToolSelect" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="选择 / 拖拽零件 (V)">
           <span class="text-base leading-none w-5 text-center">↖</span>
-          <span class="hidden md:inline font-medium flex-1">选择拖拽</span>
+          <span data-i18n="toolSelect" class="hidden md:inline font-medium flex-1">选择拖拽</span>
           <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">V</kbd>
         </button>
 
-        <button data-tool="hand" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="手摇驱动齿轮 (H)">
+        <button data-tool="hand" data-i18n-title="tipToolHand" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="手摇驱动齿轮 (H)">
           <span class="text-base leading-none w-5 text-center">↻</span>
-          <span class="hidden md:inline font-medium flex-1">手摇测试</span>
+          <span data-i18n="toolHand" class="hidden md:inline font-medium flex-1">手摇测试</span>
           <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">H</kbd>
         </button>
 
         <div class="my-1.5 border-t border-[var(--border)]"></div>
 
-        <button data-tool="gear" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置齿轮 (G)">
+        <button data-tool="gear" data-i18n-title="tipToolGear" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置齿轮 (G)">
           <span class="text-base leading-none w-5 text-center">⚙</span>
-          <span class="hidden md:inline font-medium flex-1">齿轮</span>
+          <span data-i18n="toolGear" class="hidden md:inline font-medium flex-1">齿轮</span>
           <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">G</kbd>
         </button>
 
-        <button data-tool="motor" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置或切换电机 (M)">
+        <button data-tool="motor" data-i18n-title="tipToolMotor" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置或切换电机 (M)">
           <span class="text-base leading-none w-5 text-center">⚡</span>
-          <span class="hidden md:inline font-medium flex-1">电机</span>
+          <span data-i18n="toolMotor" class="hidden md:inline font-medium flex-1">电机</span>
           <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">M</kbd>
         </button>
 
-        <button data-tool="belt" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="连接皮带 (B)">
+        <button data-tool="belt" data-i18n-title="tipToolBelt" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="连接皮带 (B)">
           <span class="text-base leading-none w-5 text-center">∞</span>
-          <span class="hidden md:inline font-medium flex-1">传动皮带</span>
+          <span data-i18n="toolBelt" class="hidden md:inline font-medium flex-1">传动皮带</span>
           <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">B</kbd>
         </button>
 
-        <button data-tool="piston" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="曲柄连杆活塞 (P)">
+        <button data-tool="piston" data-i18n-title="tipToolPiston" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="曲柄连杆活塞 (P)">
           <span class="text-base leading-none w-5 text-center">⫯</span>
-          <span class="hidden md:inline font-medium flex-1">曲柄活塞</span>
+          <span data-i18n="toolPiston" class="hidden md:inline font-medium flex-1">曲柄活塞</span>
           <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">P</kbd>
         </button>
 
-        <button data-tool="chime" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置铜铃音叉 (C)">
+        <button data-tool="chime" data-i18n-title="tipToolChime" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="放置铜铃音叉 (C)">
           <span class="text-base leading-none w-5 text-center">♪</span>
-          <span class="hidden md:inline font-medium flex-1">铜铃音叉</span>
+          <span data-i18n="toolChime" class="hidden md:inline font-medium flex-1">铜铃音叉</span>
           <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">C</kbd>
         </button>
 
         <div class="my-1.5 border-t border-[var(--border)]"></div>
 
-        <button data-tool="delete" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="删除零件 (X)">
+        <button data-tool="delete" data-i18n-title="tipToolDelete" class="tool-item tool-btn w-full h-10 md:h-9 px-2 rounded-md border border-transparent flex items-center justify-center md:justify-start gap-2.5 cursor-pointer text-left" title="删除零件 (X)">
           <span class="text-base leading-none w-5 text-center">✕</span>
-          <span class="hidden md:inline font-medium flex-1">删除</span>
+          <span data-i18n="toolDelete" class="hidden md:inline font-medium flex-1">删除</span>
           <kbd class="hidden md:inline text-xs text-[var(--muted-foreground)] font-mono">X</kbd>
         </button>
       </div>
@@ -436,7 +433,7 @@
       <div id="placeOptions" class="hidden md:block pt-2 border-t border-[var(--border)] space-y-2.5">
         <div>
           <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mb-1">
-            <span>新建齿数</span>
+            <span data-i18n="newGearTeeth">新建齿数</span>
             <span id="lblPlaceTeeth" class="font-mono font-semibold text-[var(--foreground)]">16T</span>
           </div>
           <div class="grid grid-cols-3 gap-1" id="teethButtons">
@@ -451,12 +448,12 @@
 
         <div>
           <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mb-1">
-            <span>装配图层</span>
-            <span class="text-xs opacity-75">Q 切换</span>
+            <span data-i18n="buildLayer">装配图层</span>
+            <span data-i18n="qToggle" class="text-xs opacity-75">Q 切换</span>
           </div>
           <div class="grid grid-cols-2 gap-1">
-            <button data-layer="0" class="layer-opt h-7 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">底盘 A</button>
-            <button data-layer="1" class="layer-opt h-7 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">表层 B</button>
+            <button data-layer="0" data-i18n="layerA" class="layer-opt h-7 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">底盘 A</button>
+            <button data-layer="1" data-i18n="layerB" class="layer-opt h-7 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">表层 B</button>
           </div>
         </div>
       </div>
@@ -466,7 +463,7 @@
     <section id="canvasWrap" class="flex-1 min-w-0 relative overflow-hidden">
       <canvas id="simCanvas" class="w-full h-full"></canvas>
 
-      <!-- Challenge Banner (Shown only in Challenge Presets) -->
+      <!-- Challenge Banner -->
       <div id="challengeBanner" class="hidden absolute top-3 left-3 right-3 sm:right-auto sm:max-w-md bg-[var(--card)]/95 backdrop-blur border border-[var(--border)] rounded-lg px-3.5 py-2.5 shadow-md z-10">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
@@ -486,16 +483,16 @@
       <div id="victoryModal" class="hidden absolute inset-x-4 top-1/2 -translate-y-1/2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-80 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-xl z-30 text-center space-y-3">
         <div class="text-2xl">🏆</div>
         <div>
-          <h2 class="text-sm font-bold text-[var(--foreground)]">传动目标达成！</h2>
+          <h2 data-i18n="victoryTitle" class="text-sm font-bold text-[var(--foreground)]">传动目标达成！</h2>
           <p id="victoryStats" class="text-xs text-[var(--muted-foreground)] mt-1"></p>
         </div>
         <div class="flex items-center justify-center gap-2 pt-1">
-          <button id="btnVictoryStay" class="tool-btn h-8 px-3 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">继续改造</button>
-          <button id="btnVictoryNext" class="tool-btn h-8 px-3 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">下一挑战 →</button>
+          <button id="btnVictoryStay" data-i18n="victoryStay" class="tool-btn h-8 px-3 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] cursor-pointer">继续改造</button>
+          <button id="btnVictoryNext" data-i18n="victoryNext" class="tool-btn h-8 px-3 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">下一挑战 →</button>
         </div>
       </div>
 
-      <!-- Status / Conflict Pill + Active Hint -->
+      <!-- Status Pill + Active Hint -->
       <div class="absolute bottom-14 sm:bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none z-10 max-w-[calc(100%-120px)]">
         <div id="statusBadge" class="pointer-events-auto px-2.5 py-1 rounded-full bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] text-xs font-medium flex items-center gap-1.5 shadow-sm">
           <span id="statusDot" class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
@@ -506,17 +503,17 @@
         </div>
       </div>
 
-      <!-- Camera Micro Controls -->
+      <!-- Camera Controls -->
       <div class="absolute bottom-14 sm:bottom-3 right-3 flex items-center gap-1 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg p-1 shadow-sm z-10">
-        <button id="btnZoomOut" title="缩小" class="w-7 h-7 rounded hover:bg-[var(--secondary)] flex items-center justify-center font-mono text-sm cursor-pointer">−</button>
-        <button id="btnFitView" title="居中适配画面" class="h-7 px-2 rounded hover:bg-[var(--secondary)] text-xs font-mono tabular-nums cursor-pointer">100%</button>
-        <button id="btnZoomIn" title="放大" class="w-7 h-7 rounded hover:bg-[var(--secondary)] flex items-center justify-center font-mono text-sm cursor-pointer">+</button>
+        <button id="btnZoomOut" data-i18n-title="tipZoomOut" title="缩小" class="w-7 h-7 rounded hover:bg-[var(--secondary)] flex items-center justify-center font-mono text-sm cursor-pointer">−</button>
+        <button id="btnFitView" data-i18n-title="tipFitView" title="居中适配画面" class="h-7 px-2 rounded hover:bg-[var(--secondary)] text-xs font-mono tabular-nums cursor-pointer">100%</button>
+        <button id="btnZoomIn" data-i18n-title="tipZoomIn" title="放大" class="w-7 h-7 rounded hover:bg-[var(--secondary)] flex items-center justify-center font-mono text-sm cursor-pointer">+</button>
       </div>
 
-      <!-- Compact Teeth & Layer Picker for Narrow Screens (< md) -->
+      <!-- Compact Teeth & Layer Picker (< md) -->
       <div id="compactGearBar" class="hidden md:hidden absolute top-3 left-3 right-3 bg-[var(--card)]/95 backdrop-blur border border-[var(--border)] rounded-lg px-2.5 py-1.5 shadow-md z-10 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
         <div class="flex items-center gap-1 shrink-0">
-          <span class="text-xs text-[var(--muted-foreground)] mr-0.5">齿数</span>
+          <span data-i18n="teethShort" class="text-xs text-[var(--muted-foreground)] mr-0.5">齿数</span>
           <button data-teeth="8" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">8</button>
           <button data-teeth="12" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">12</button>
           <button data-teeth="16" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">16</button>
@@ -525,21 +522,21 @@
           <button data-teeth="32" class="teeth-opt h-6 px-1.5 rounded border border-[var(--border)] font-mono text-xs cursor-pointer">32</button>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button data-layer="0" class="layer-opt h-6 px-2 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">层 A</button>
-          <button data-layer="1" class="layer-opt h-6 px-2 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">层 B</button>
+          <button data-layer="0" data-i18n="layerAShort" class="layer-opt h-6 px-2 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">层 A</button>
+          <button data-layer="1" data-i18n="layerBShort" class="layer-opt h-6 px-2 rounded border border-[var(--border)] text-xs font-medium cursor-pointer">层 B</button>
         </div>
       </div>
 
       <!-- Mobile Bottom Tool Strip -->
       <nav id="mobileToolbar" class="sm:hidden absolute bottom-0 inset-x-0 h-12 bg-[var(--card)] border-t border-[var(--border)] flex items-center gap-1 px-2 overflow-x-auto no-scrollbar z-20">
-        <button data-tool="select" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">↖ 选</button>
-        <button data-tool="hand" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">↻ 摇</button>
-        <button data-tool="gear" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">⚙ 齿轮</button>
-        <button data-tool="motor" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">⚡ 电机</button>
-        <button data-tool="belt" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">∞ 皮带</button>
-        <button data-tool="piston" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">⫯ 活塞</button>
-        <button data-tool="chime" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">♪ 音铃</button>
-        <button data-tool="delete" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium">✕ 删</button>
+        <button data-tool="select" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium"><span>↖</span><span data-i18n="mobSelect">选</span></button>
+        <button data-tool="hand" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium"><span>↻</span><span data-i18n="mobHand">摇</span></button>
+        <button data-tool="gear" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium"><span>⚙</span><span data-i18n="mobGear">齿轮</span></button>
+        <button data-tool="motor" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium"><span>⚡</span><span data-i18n="mobMotor">电机</span></button>
+        <button data-tool="belt" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium"><span>∞</span><span data-i18n="mobBelt">皮带</span></button>
+        <button data-tool="piston" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium"><span>⫯</span><span data-i18n="mobPiston">活塞</span></button>
+        <button data-tool="chime" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium"><span>♪</span><span data-i18n="mobChime">音铃</span></button>
+        <button data-tool="delete" class="tool-item shrink-0 h-8 px-2.5 rounded-md border border-transparent flex items-center gap-1 text-xs font-medium"><span>✕</span><span data-i18n="mobDelete">删</span></button>
       </nav>
     </section>
 
@@ -559,6 +556,420 @@
   <script>
   (() => {
     'use strict';
+
+    // =========================================================================
+    // 0. SITE-WIDE BILINGUAL I18N (EN / ZH, synced via window.SiteI18n / localStorage)
+    // =========================================================================
+    const I18N = {
+      zh: {
+        pageTitle: 'GearCraft 2D — 齿轮与传动机关沙盒',
+        pageDesc: '浏览器端 2D 齿轮与机械传动沙盒：精确齿形啮合、双层同轴变速箱、开口/交叉皮带、曲柄连杆活塞与铜铃八音盒。',
+        appSubtitle: '齿轮与传动机关沙盒',
+        selectPresetAria: '选择场景或挑战',
+        presetShowcase: '展示：双活塞发条八音盒',
+        presetCompound: '展示：三级复合变速箱 (1:9)',
+        presetCh1: '挑战 1：逆向倍速传动',
+        presetCh2: '挑战 2：6 倍减速增扭机',
+        presetCh3: '挑战 3：双输出差速分动箱',
+        presetEmpty: '空白工作台',
+        tipPlayPause: '运行/暂停 (Space)',
+        tipSpeed: '切换仿真倍速',
+        tipTheme: '切换浅色/深色主题',
+        tipSound: '开启/关闭铜铃音效',
+        tipOverlay: '显示/隐藏转速与受力数据层',
+        tipUndo: '撤销 (Ctrl+Z)',
+        tipReset: '重置当前场景',
+        tipLang: '切换中英文 / Switch Language',
+        tipInspector: '展开/收起属性面板',
+        tipZoomOut: '缩小',
+        tipFitView: '居中适配画面',
+        tipZoomIn: '放大',
+        tipHome: '返回 sryimnoob.com 主页',
+        btnRunning: '运行中',
+        btnPaused: '已暂停',
+        soundOn: '音效开',
+        soundOff: '静音',
+        btnData: '数据',
+        btnReset: '重置',
+        btnProps: '属性',
+        toolsHeader: '建造工具',
+        tipToolSelect: '选择 / 拖拽零件 (V)',
+        tipToolHand: '手摇驱动齿轮 (H)',
+        tipToolGear: '放置齿轮 (G)',
+        tipToolMotor: '放置或切换电机 (M)',
+        tipToolBelt: '连接皮带 (B)',
+        tipToolPiston: '曲柄连杆活塞 (P)',
+        tipToolChime: '放置铜铃音叉 (C)',
+        tipToolDelete: '删除零件 (X)',
+        toolSelect: '选择拖拽',
+        toolHand: '手摇测试',
+        toolGear: '齿轮',
+        toolMotor: '电机',
+        toolBelt: '传动皮带',
+        toolPiston: '曲柄活塞',
+        toolChime: '铜铃音叉',
+        toolDelete: '删除',
+        mobSelect: '选',
+        mobHand: '摇',
+        mobGear: '齿轮',
+        mobMotor: '电机',
+        mobBelt: '皮带',
+        mobPiston: '活塞',
+        mobChime: '音铃',
+        mobDelete: '删',
+        newGearTeeth: '新建齿数',
+        teethShort: '齿数',
+        buildLayer: '装配图层',
+        qToggle: 'Q 切换',
+        layerA: '底盘 A',
+        layerB: '表层 B',
+        layerAShort: '层 A',
+        layerBShort: '层 B',
+        layerAFull: '底盘 A (铜)',
+        layerBFull: '表层 B (钢)',
+        snapCoax: '同轴锁定 (共享转速)',
+        snapOverlap: '同层重叠!',
+        snapTriJam: '⚠ 三角奇环将卡死',
+        snapDual: '✓ 双重啮合',
+        snapMesh: '啮合 ({a}T→{b}T · 速比 {r})',
+        snapGearOverlap: '⚠ 齿轮重叠',
+        jamOverlap: '同层齿轮重叠',
+        jamOddCycle: '传动比/转向冲突（奇环卡死）',
+        jamMultiPath: '多路径速比冲突',
+        jamMotorConflict: '多电机转速或转向冲突',
+        jamGeneric: '机构卡死',
+        canvasJam: '⚠ 卡死',
+        canvasTarget: '{cur} / 目标 {target} RPM',
+        chBadgeDone: '已达成 ✓',
+        chBadgeHold: '稳定校验中…',
+        chBadgeActive: '进行中',
+        ch1Title: '挑战 1：逆向倍速传动',
+        ch1Desc: '左侧电机固定 +30 RPM (顺时针)。请连接传动机构，使右侧目标发电机达到 -60 RPM (逆时针)。提示：可试试交叉皮带，或用偶数个中间齿轮！',
+        ch2Title: '挑战 2：6 倍减速增扭机',
+        ch2Desc: '左侧底盘 A 电机 8T (+90 RPM)，右侧表层 B 目标 24T 需要 +15 RPM (顺时针，减速 6 倍)。提示：先用底盘齿轮减速，再叠一个表层同轴小齿轮接力！',
+        ch3Title: '挑战 3：双输出差速分动箱',
+        ch3Desc: '用单一电机 (+40 RPM) 同时驱动两个目标：上方 24T 需达到 -20 RPM (逆时针)，下方 8T 需达到 +60 RPM (顺时针)，且不能卡死！',
+        victoryTitle: '传动目标达成！',
+        victoryStats: '共使用 {gears} 个齿轮、{belts} 条皮带，传动平稳无冲突！',
+        victoryStay: '继续改造',
+        victoryNext: '下一挑战 →',
+        statusWon: '🏆 挑战达成',
+        statusPaused: '已暂停仿真',
+        statusOk: '运转正常 · {n} 齿轮',
+        hintSelect: '拖拽零件可智能吸附啮合；拖动画布空白处平移，滚轮缩放',
+        hintHand: '按住任意无电机齿轮绕圆心划圈，即可手摇驱动整套机构',
+        hintGear: '点击放置 {teeth}T 齿轮（{layer}）· 按 Q 切层，靠近齿轮自动吸附',
+        hintMotor: '点击空白处放置电机齿轮，或点击已有齿轮切换电机开关',
+        hintBelt1: '点击第 1 个齿轮作为皮带起点',
+        hintBelt2: '点击第 2 个齿轮完成皮带连接（选中皮带可切换交叉反向）',
+        hintPiston1: '点击要安装曲柄销的齿轮',
+        hintPiston2: '点击放置活塞导轨（按 R 旋转导轨角度）',
+        hintChime: '点击放置铜铃（当前音高 {note}）· 靠近拨片或活塞末端即可发声',
+        hintDelete: '点击任意齿轮、皮带、活塞或铜铃将其删除（锁定关卡件除外）',
+        inspOverview: '工作台总览',
+        ovGearsBelts: '齿轮 / 皮带',
+        ovPistonsChimes: '活塞 / 音铃',
+        ovMaxRpm: '最高转速',
+        ovMaxTorque: '最大扭矩',
+        tipsHeading: '机械建造小贴士',
+        tip1: '<strong class="text-[var(--foreground)]">复合变速箱：</strong>按 <kbd class="px-1 rounded bg-[var(--secondary)] font-mono">Q</kbd> 切换到表层 B，把小齿轮叠在大齿轮中心即可<strong class="text-[var(--foreground)]">同轴锁定</strong>共享转速。',
+        tip2: '<strong class="text-[var(--foreground)]">反向传动：</strong>外啮合齿轮自动反向；选中皮带可切换<strong class="text-[var(--foreground)]">交叉 8 字皮带</strong>实现远距反向。',
+        tip3: '<strong class="text-[var(--foreground)]">八音盒机关：</strong>给任意齿轮勾选“安装拨片”，或用曲柄活塞末端去敲击铜铃（记得打开右上角音效！）。',
+        tip4: '<strong class="text-[var(--foreground)]">奇环卡死：</strong>三个齿轮互相两两啮合会形成死锁，系统会实时标红告警。',
+        shortcutsHeading: '快捷键',
+        scSpace: '运行/暂停',
+        scQ: '切换 A/B 层',
+        scR: '旋转活塞轨',
+        scDel: '删除选中',
+        scAlt: '自由微调',
+        scUndo: '撤销',
+        inspTargetGear: '目标发电机',
+        inspMotorGear: '电机齿轮',
+        inspGearN: '齿轮 #{id}',
+        liveRpm: '实时转速',
+        transTorque: '传递扭矩',
+        runState: '运行状态',
+        dirIdle: '静止',
+        dirCW: '顺时针 CW ↻',
+        dirCCW: '逆时针 CCW ↺',
+        cwWord: '顺时针',
+        ccwWord: '逆时针',
+        targetReq: '目标要求',
+        teethLabel: '齿数 (模数固定)',
+        setAsMotor: '⚡ 设为动力电机',
+        motorSpeed: '电机转速',
+        reverseDir: '反转方向',
+        inputTorque: '输入扭矩',
+        installPin: '♪ 安装敲击拨片',
+        addCoaxBtn: '+ 在{layer}叠加同轴齿轮',
+        coaxBound: '✓ 已绑定同轴复合齿轮',
+        delGear: '删除该齿轮',
+        lockedPart: '🔒 关卡固定部件',
+        inspBeltN: '传动皮带 #{id}',
+        connectedGears: '连接齿轮',
+        transRatio: '传动速比',
+        beltSameDir: '同向 ',
+        beltRevDir: '反向 ',
+        beltOpen: '开口 (同向)',
+        beltCross: '交叉 8字 (反向)',
+        delBelt: '拆除该皮带',
+        inspPistonN: '曲柄连杆活塞 #{id}',
+        railAngle: '导轨倾角',
+        crankEcc: '曲柄偏心距（行程）',
+        delPiston: '删除该活塞机构',
+        inspChimeN: '调音铜铃 #{id}',
+        chimePitchHint: '选择音高（C 大调五声音阶）',
+        testChime: '♪ 试敲发声',
+        delChime: '删除该铜铃'
+      },
+      en: {
+        pageTitle: 'GearCraft 2D — Gear & Transmission Sandbox',
+        pageDesc: 'Browser-based 2D gear & mechanical transmission sandbox with precision meshing, 2-layer compound gearboxes, open/crossed belts, crank-slider pistons, and musical chimes.',
+        appSubtitle: 'Gear & Transmission Sandbox',
+        selectPresetAria: 'Select Preset or Challenge',
+        presetShowcase: 'Showcase: Twin-Piston Music Box',
+        presetCompound: 'Showcase: 1:9 Compound Gearbox',
+        presetCh1: 'Challenge 1: Reverse & 2× Speed',
+        presetCh2: 'Challenge 2: 6× High-Torque Reducer',
+        presetCh3: 'Challenge 3: Dual-Output Splitter',
+        presetEmpty: 'Blank Workbench',
+        tipPlayPause: 'Run / Pause (Space)',
+        tipSpeed: 'Cycle Simulation Speed',
+        tipTheme: 'Toggle Light / Dark Theme',
+        tipSound: 'Toggle Brass Chime Audio',
+        tipOverlay: 'Toggle RPM & Telemetry Labels',
+        tipUndo: 'Undo (Ctrl+Z)',
+        tipReset: 'Reset Current Scene',
+        tipLang: 'Switch Language / 切换中英文',
+        tipInspector: 'Toggle Inspector Panel',
+        tipZoomOut: 'Zoom Out',
+        tipFitView: 'Fit View to Contraption',
+        tipZoomIn: 'Zoom In',
+        tipHome: 'Back to sryimnoob.com',
+        btnRunning: 'Running',
+        btnPaused: 'Paused',
+        soundOn: 'Sound On',
+        soundOff: 'Muted',
+        btnData: 'HUD',
+        btnReset: 'Reset',
+        btnProps: 'Props',
+        toolsHeader: 'Build Tools',
+        tipToolSelect: 'Select & Drag Parts (V)',
+        tipToolHand: 'Hand-Crank Unpowered Gears (H)',
+        tipToolGear: 'Place Spur Gear (G)',
+        tipToolMotor: 'Place or Toggle Motor (M)',
+        tipToolBelt: 'Connect Drive Belt (B)',
+        tipToolPiston: 'Add Crank-Slider Piston (P)',
+        tipToolChime: 'Place Tuned Brass Chime (C)',
+        tipToolDelete: 'Delete Part (X)',
+        toolSelect: 'Select & Drag',
+        toolHand: 'Hand Crank',
+        toolGear: 'Spur Gear',
+        toolMotor: 'Motor',
+        toolBelt: 'Drive Belt',
+        toolPiston: 'Crank Piston',
+        toolChime: 'Brass Chime',
+        toolDelete: 'Delete',
+        mobSelect: 'Sel',
+        mobHand: 'Crank',
+        mobGear: 'Gear',
+        mobMotor: 'Motor',
+        mobBelt: 'Belt',
+        mobPiston: 'Piston',
+        mobChime: 'Chime',
+        mobDelete: 'Del',
+        newGearTeeth: 'New Gear Teeth',
+        teethShort: 'Teeth',
+        buildLayer: 'Build Layer',
+        qToggle: 'Q Swap',
+        layerA: 'Base A',
+        layerB: 'Upper B',
+        layerAShort: 'Layer A',
+        layerBShort: 'Layer B',
+        layerAFull: 'Base A (Brass)',
+        layerBFull: 'Upper B (Steel)',
+        snapCoax: 'Coaxial Lock (Shared RPM)',
+        snapOverlap: 'Same-Layer Overlap!',
+        snapTriJam: '⚠ Odd-Cycle Jam!',
+        snapDual: '✓ Dual Mesh',
+        snapMesh: 'Mesh ({a}T→{b}T · Ratio {r})',
+        snapGearOverlap: '⚠ Gear Overlap',
+        jamOverlap: 'Same-layer gear overlap',
+        jamOddCycle: 'Ratio/direction conflict (odd-cycle jam)',
+        jamMultiPath: 'Multi-path ratio conflict',
+        jamMotorConflict: 'Conflicting motor speeds or directions',
+        jamGeneric: 'Mechanism jammed',
+        canvasJam: '⚠ JAM',
+        canvasTarget: '{cur} / Goal {target} RPM',
+        chBadgeDone: 'Solved ✓',
+        chBadgeHold: 'Stabilizing…',
+        chBadgeActive: 'In Progress',
+        ch1Title: 'Challenge 1: Reverse & 2× Speed',
+        ch1Desc: 'Left motor is locked at +30 RPM (CW). Drive the right target dynamo to -60 RPM (CCW). Hint: try a crossed figure-8 belt, or an even number of idler gears!',
+        ch2Title: 'Challenge 2: 6× High-Torque Reducer',
+        ch2Desc: 'Left Base-A 8T motor (+90 RPM) must drive right Upper-B 24T target at +15 RPM (CW, 6:1 reduction). Hint: reduce on Base A, then stack a coaxial Upper-B pinion!',
+        ch3Title: 'Challenge 3: Dual-Output Splitter',
+        ch3Desc: 'Power both targets from one +40 RPM motor without jamming: top 24T at -20 RPM (CCW) and bottom 8T at +60 RPM (CW).',
+        victoryTitle: 'Target Achieved!',
+        victoryStats: 'Built with {gears} gears & {belts} belts — smooth, jam-free transmission!',
+        victoryStay: 'Keep Tinkering',
+        victoryNext: 'Next Challenge →',
+        statusWon: '🏆 Challenge Solved',
+        statusPaused: 'Simulation Paused',
+        statusOk: 'Running · {n} gears',
+        hintSelect: 'Drag parts to magnetically snap; drag empty space to pan, scroll to zoom',
+        hintHand: 'Drag in circles around any unpowered gear to crank the train by hand',
+        hintGear: 'Click to place {teeth}T gear ({layer}) · Press Q to swap layers, snaps to mesh',
+        hintMotor: 'Click empty space to place a motor gear, or click a gear to toggle motor',
+        hintBelt1: 'Click the 1st gear to start a drive belt',
+        hintBelt2: 'Click the 2nd gear to connect (select belt to toggle crossed reverse)',
+        hintPiston1: 'Click a gear to mount the crank pin',
+        hintPiston2: 'Click to place the piston rail (press R to rotate rail angle)',
+        hintChime: 'Click to place chime ({note}) · Rings when hit by striker pins or pistons',
+        hintDelete: 'Click any gear, belt, piston, or chime to remove (locked parts excluded)',
+        inspOverview: 'Workbench Overview',
+        ovGearsBelts: 'Gears / Belts',
+        ovPistonsChimes: 'Pistons / Chimes',
+        ovMaxRpm: 'Max Speed',
+        ovMaxTorque: 'Max Torque',
+        tipsHeading: 'Mechanical Build Tips',
+        tip1: '<strong class="text-[var(--foreground)]">Compound Gearbox:</strong> Press <kbd class="px-1 rounded bg-[var(--secondary)] font-mono">Q</kbd> for Upper B and stack a pinion on a gear hub to <strong class="text-[var(--foreground)]">lock coaxially</strong>.',
+        tip2: '<strong class="text-[var(--foreground)]">Reverse Drive:</strong> Meshing gears flip direction; select any belt to toggle a <strong class="text-[var(--foreground)]">Crossed Belt</strong>.',
+        tip3: '<strong class="text-[var(--foreground)]">Clockwork Music Box:</strong> Enable Striker Pin on a gear or aim a piston plunger at chimes (turn sound on in the top bar!).',
+        tip4: '<strong class="text-[var(--foreground)]">Odd-Cycle Jam:</strong> Three mutually meshing gears form a kinematic lock and flash red.',
+        shortcutsHeading: 'Shortcuts',
+        scSpace: 'Run / Pause',
+        scQ: 'Swap A/B Layer',
+        scR: 'Rotate Rail',
+        scDel: 'Delete Part',
+        scAlt: 'Free Snap',
+        scUndo: 'Undo',
+        inspTargetGear: 'Target Dynamo',
+        inspMotorGear: 'Motor Gear',
+        inspGearN: 'Gear #{id}',
+        liveRpm: 'Live Speed',
+        transTorque: 'Torque',
+        runState: 'Status',
+        dirIdle: 'Idle',
+        dirCW: 'Clockwise CW ↻',
+        dirCCW: 'Counter-CW ↺',
+        cwWord: 'CW',
+        ccwWord: 'CCW',
+        targetReq: 'Target Goal',
+        teethLabel: 'Teeth (Fixed Module)',
+        setAsMotor: '⚡ Powered Motor',
+        motorSpeed: 'Motor Speed',
+        reverseDir: 'Reverse Direction',
+        inputTorque: 'Input Torque',
+        installPin: '♪ Mount Striker Pin',
+        addCoaxBtn: '+ Stack Coaxial Gear ({layer})',
+        coaxBound: '✓ Coaxial shaft linked',
+        delGear: 'Delete Gear',
+        lockedPart: '🔒 Challenge Locked Part',
+        inspBeltN: 'Drive Belt #{id}',
+        connectedGears: 'Connected Gears',
+        transRatio: 'Drive Ratio',
+        beltSameDir: 'Same ',
+        beltRevDir: 'Reverse ',
+        beltOpen: 'Open (Same)',
+        beltCross: 'Crossed (Reverse)',
+        delBelt: 'Remove Belt',
+        inspPistonN: 'Crank-Slider Piston #{id}',
+        railAngle: 'Rail Angle',
+        crankEcc: 'Crank Throw (Stroke)',
+        delPiston: 'Delete Piston',
+        inspChimeN: 'Brass Chime #{id}',
+        chimePitchHint: 'Select Pitch (C Major Pentatonic)',
+        testChime: '♪ Strike Chime',
+        delChime: 'Delete Chime'
+      }
+    };
+
+    const langStore = window.SiteI18n || (() => {
+      const KEY = 'site_lang';
+      const ls = [];
+      const norm = v => {
+        if (!v) return null;
+        const s = String(v).trim().toLowerCase();
+        if (s === 'zh' || s === 'cn' || s.startsWith('zh-') || s.startsWith('zh_')) return 'zh';
+        if (s === 'en' || s.startsWith('en-') || s.startsWith('en_')) return 'en';
+        return null;
+      };
+      let cur = (() => {
+        try {
+          const u = norm(new URLSearchParams(location.search).get('lang'));
+          if (u) { try { localStorage.setItem(KEY, u); } catch (_) {} return u; }
+        } catch (_) {}
+        try {
+          const sv = norm(localStorage.getItem(KEY));
+          if (sv) return sv;
+        } catch (_) {}
+        const langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'en'];
+        for (const l of langs) { const d = norm(l); if (d) return d; }
+        return 'en';
+      })();
+      window.addEventListener('storage', e => {
+        if (e.key === KEY) {
+          const n = norm(e.newValue);
+          if (n && n !== cur) { cur = n; ls.forEach(fn => fn(cur)); }
+        }
+      });
+      const api = {
+        getLang: () => cur,
+        setLang: (l) => { cur = norm(l) || 'en'; try { localStorage.setItem(KEY, cur); } catch (_) {} ls.forEach(fn => fn(cur)); return cur; },
+        toggleLang: () => api.setLang(cur === 'zh' ? 'en' : 'zh'),
+        onChange: (fn) => ls.push(fn)
+      };
+      return api;
+    })();
+
+    let currentLang = langStore.getLang();
+
+    function t(key, vars = null) {
+      const dict = I18N[currentLang] || I18N.en;
+      let str = dict[key] !== undefined ? dict[key] : (I18N.en[key] ?? key);
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          str = str.replaceAll('{' + k + '}', String(v));
+        }
+      }
+      return str;
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang === 'zh' ? 'zh' : 'en';
+      document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+      document.title = t('pageTitle');
+      const descMeta = document.querySelector('meta[name="description"]');
+      if (descMeta) descMeta.setAttribute('content', t('pageDesc'));
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        el.title = t(el.dataset.i18nTitle);
+      });
+
+      const optEn = document.getElementById('langOptEn');
+      const optZh = document.getElementById('langOptZh');
+      if (optEn && optZh) {
+        const isEn = currentLang === 'en';
+        optEn.classList.toggle('bg-[var(--primary)]', isEn);
+        optEn.classList.toggle('text-[var(--primary-foreground)]', isEn);
+        optEn.classList.toggle('font-semibold', isEn);
+        optZh.classList.toggle('bg-[var(--primary)]', !isEn);
+        optZh.classList.toggle('text-[var(--primary-foreground)]', !isEn);
+        optZh.classList.toggle('font-semibold', !isEn);
+      }
+
+      if (typeof updatePlayButton === 'function') updatePlayButton();
+      if (typeof updateSoundLabel === 'function') updateSoundLabel();
+      if (typeof updateToolHint === 'function') updateToolHint();
+      if (typeof updateChallengeBanner === 'function') updateChallengeBanner();
+      if (typeof updateStatusBadge === 'function') updateStatusBadge();
+      if (typeof updateInspector === 'function') updateInspector();
+      if (typeof renderFrame === 'function') renderFrame();
+    }
 
     // =========================================================================
     // 1. CONSTANTS & MECHANICAL PARAMETERS
@@ -1060,7 +1471,7 @@
           y: bestCoax.y,
           kind: overlap ? 'overlap' : 'coaxial',
           target: bestCoax,
-          label: overlap ? '同层重叠!' : '同轴锁定 (共享转速)'
+          label: overlap ? t('snapOverlap') : t('snapCoax')
         };
       }
 
@@ -1099,7 +1510,7 @@
                 x: c.x, y: c.y,
                 kind: abMesh ? 'warn' : 'mesh',
                 targets: [A, B],
-                label: abMesh ? '⚠ 三角奇环将卡死' : '✓ 双重啮合'
+                label: abMesh ? t('snapTriJam') : t('snapDual')
               };
             }
           }
@@ -1132,7 +1543,7 @@
               x: sx, y: sy,
               kind: 'mesh',
               target: other,
-              label: `啮合 (${other.teeth}T→${teeth}T · 速比 ${ratioStr})`
+              label: t('snapMesh', { a: other.teeth, b: teeth, r: ratioStr })
             };
           }
         }
@@ -1147,7 +1558,7 @@
         x: fx, y: fy,
         kind: overlap ? 'overlap' : 'free',
         target: null,
-        label: overlap ? '⚠ 齿轮重叠' : ''
+        label: overlap ? t('snapGearOverlap') : ''
       };
     }
 
@@ -1195,7 +1606,7 @@
             if (d < sumR - MESH_TOL) {
               state.overlaps.push([A.id, B.id]);
               A.jammed = true; B.jammed = true;
-              A.jamReason = '同层齿轮重叠'; B.jamReason = '同层齿轮重叠';
+              A.jamReason = 'jamOverlap'; B.jamReason = 'jamOverlap';
             } else if (Math.abs(d - sumR) <= MESH_TOL) {
               const edge = { a: A.id, b: B.id, type: 'mesh', conflict: false };
               state.edges.push(edge);
@@ -1254,7 +1665,7 @@
         const rel = new Map();
         rel.set(root.id, 1.0);
         let jammed = memberGears.some(g => g.jammed);
-        let jamReason = jammed ? '同层齿轮重叠' : '';
+        let jamReason = jammed ? 'jamOverlap' : '';
 
         // BFS to compute relative speed ratios and align meshing tooth phases
         const q = [root.id];
@@ -1287,7 +1698,7 @@
               const existingRel = rel.get(nb.to);
               if (Math.abs(existingRel - expectedRel) > 1e-3) {
                 jammed = true;
-                jamReason = nb.type === 'mesh' ? '传动比/转向冲突（奇环卡死）' : '多路径速比冲突';
+                jamReason = nb.type === 'mesh' ? 'jamOddCycle' : 'jamMultiPath';
                 nb.edge.conflict = true;
                 if (nb.edge.beltId) {
                   const beltObj = getBelt(nb.edge.beltId);
@@ -1309,7 +1720,7 @@
             const mBase = rpmToRad(m.motorRpm) / rel.get(m.id);
             if (Math.abs(radToRpm(mBase - firstBase)) > 0.6) {
               jammed = true;
-              jamReason = '多电机转速或转向冲突';
+              jamReason = 'jamMotorConflict';
               break;
             }
             rootTorque += m.motorTorque * Math.abs(rel.get(m.id));
@@ -1561,11 +1972,11 @@
         const badge = document.getElementById('challengeBadge');
         if (badge) {
           if (state.challengeWon) {
-            badge.textContent = '已达成 ✓';
+            badge.textContent = t('chBadgeDone');
           } else if (allMatch) {
-            badge.textContent = '稳定校验中…';
+            badge.textContent = t('chBadgeHold');
           } else {
-            badge.textContent = '进行中';
+            badge.textContent = t('chBadgeActive');
           }
         }
       }
@@ -1587,7 +1998,7 @@
 
     const PRESETS = {
       showcase: {
-        name: '双活塞发条八音盒',
+        nameKey: 'presetShowcase',
         challenge: null,
         build() {
           // Motor -> 24T -> Coaxial 8T (Layer 1) -> 16T (Layer 1) with striker pin
@@ -1615,7 +2026,7 @@
       },
 
       compound: {
-        name: '三级复合变速箱 (1:9)',
+        nameKey: 'presetCompound',
         challenge: null,
         build() {
           // 8T (+90 RPM) -> 24T (-30) | Coax 8T (-30) -> 24T (+10 RPM, 9x Torque!)
@@ -1636,10 +2047,10 @@
       },
 
       challenge1: {
-        name: '挑战 1：逆向倍速传动',
+        nameKey: 'presetCh1',
         challenge: {
-          title: '挑战 1：逆向倍速传动',
-          desc: '左侧电机固定 +30 RPM (顺时针)。请连接传动机构，使右侧目标发电机达到 -60 RPM (逆时针)。提示：可试试交叉皮带，或用偶数个中间齿轮！',
+          titleKey: 'ch1Title',
+          descKey: 'ch1Desc',
           tolerance: 1.5,
           next: 'challenge2'
         },
@@ -1650,10 +2061,10 @@
       },
 
       challenge2: {
-        name: '挑战 2：6 倍减速增扭机',
+        nameKey: 'presetCh2',
         challenge: {
-          title: '挑战 2：6 倍减速增扭机',
-          desc: '左侧底盘 A 电机 8T (+90 RPM)，右侧表层 B 目标 24T 需要 +15 RPM (顺时针，减速 6 倍)。提示：先用底盘齿轮减速，再叠一个表层同轴小齿轮接力！',
+          titleKey: 'ch2Title',
+          descKey: 'ch2Desc',
           tolerance: 1.0,
           next: 'challenge3'
         },
@@ -1667,10 +2078,10 @@
       },
 
       challenge3: {
-        name: '挑战 3：双输出差速分动箱',
+        nameKey: 'presetCh3',
         challenge: {
-          title: '挑战 3：双输出差速分动箱',
-          desc: '用单一电机 (+40 RPM) 同时驱动两个目标：上方 24T 需达到 -20 RPM (逆时针)，下方 8T 需达到 +60 RPM (顺时针)，且不能卡死！',
+          titleKey: 'ch3Title',
+          descKey: 'ch3Desc',
           tolerance: 1.5,
           next: 'showcase'
         },
@@ -1682,7 +2093,7 @@
       },
 
       empty: {
-        name: '空白工作台',
+        nameKey: 'presetEmpty',
         challenge: null,
         build() {
           addGear(0, 0, 12, { layer: 0, isMotor: true, motorRpm: 30, motorTorque: 10 });
@@ -2497,12 +2908,12 @@
         let text = '';
         let accent = palette.labelText;
         if (g.jammed) {
-          text = '⚠ 卡死';
+          text = t('canvasJam');
           accent = palette.jamStroke;
         } else if (g.isTarget) {
           const sign = g.targetRpm >= 0 ? '+' : '';
           const curSign = rpm >= 0.05 ? '+' : '';
-          text = `${curSign}${rpm.toFixed(0)} / 目标 ${sign}${g.targetRpm} RPM`;
+          text = t('canvasTarget', { cur: curSign + rpm.toFixed(0), target: sign + g.targetRpm });
           const tol = state.challenge ? (state.challenge.tolerance ?? 1.5) : 1.5;
           if (Math.abs(rpm - g.targetRpm) <= tol) accent = palette.targetMatch;
         } else {
@@ -3081,14 +3492,14 @@
       const el = document.getElementById('toolHintPill');
       if (!el) return;
       const hints = {
-        select: '拖拽零件可智能吸附啮合；拖动画布空白处平移，滚轮缩放',
-        hand: '按住任意无电机齿轮绕圆心划圈，即可手摇驱动整套机构',
-        gear: `点击放置 ${ui.placeTeeth}T 齿轮（${ui.placeLayer === 0 ? '底盘 A' : '表层 B'}）· 按 Q 切层，靠近齿轮自动吸附`,
-        motor: '点击空白处放置电机齿轮，或点击已有齿轮切换电机开关',
-        belt: ui.beltStartGearId === null ? '点击第 1 个齿轮作为皮带起点' : '点击第 2 个齿轮完成皮带连接（选中皮带可切换交叉反向）',
-        piston: ui.pistonStartGearId === null ? '点击要安装曲柄销的齿轮' : '点击放置活塞导轨（按 R 旋转导轨角度）',
-        chime: `点击放置铜铃（当前音高 ${CHIME_NOTES[ui.placeNoteIdx].name}）· 靠近拨片或活塞末端即可发声`,
-        delete: '点击任意齿轮、皮带、活塞或铜铃将其删除（锁定关卡件除外）'
+        select: t('hintSelect'),
+        hand: t('hintHand'),
+        gear: t('hintGear', { teeth: ui.placeTeeth, layer: ui.placeLayer === 0 ? t('layerA') : t('layerB') }),
+        motor: t('hintMotor'),
+        belt: ui.beltStartGearId === null ? t('hintBelt1') : t('hintBelt2'),
+        piston: ui.pistonStartGearId === null ? t('hintPiston1') : t('hintPiston2'),
+        chime: t('hintChime', { note: CHIME_NOTES[ui.placeNoteIdx].name }),
+        delete: t('hintDelete')
       };
       el.textContent = hints[ui.tool] || '';
     }
@@ -3112,7 +3523,7 @@
 
     function updatePlayButton() {
       document.getElementById('playIcon').textContent = ui.running ? '❚❚' : '▶';
-      document.getElementById('playLabel').textContent = ui.running ? '运行中' : '已暂停';
+      document.getElementById('playLabel').textContent = ui.running ? t('btnRunning') : t('btnPaused');
     }
 
     function updateStatusBadge() {
@@ -3120,16 +3531,16 @@
       const txt = document.getElementById('statusText');
       if (state.systemJammed) {
         dot.style.background = 'var(--error)';
-        txt.textContent = '⚠ ' + (state.jamMessages[0] || '机构卡死');
+        txt.textContent = '⚠ ' + t(state.jamMessages[0] || 'jamGeneric');
       } else if (state.challengeWon) {
         dot.style.background = 'var(--success)';
-        txt.textContent = '🏆 挑战达成';
+        txt.textContent = t('statusWon');
       } else if (!ui.running) {
         dot.style.background = 'var(--muted-foreground)';
-        txt.textContent = '已暂停仿真';
+        txt.textContent = t('statusPaused');
       } else {
         dot.style.background = 'var(--success)';
-        txt.textContent = `运转正常 · ${state.gears.length} 齿轮`;
+        txt.textContent = t('statusOk', { n: state.gears.length });
       }
     }
 
@@ -3140,16 +3551,16 @@
         return;
       }
       banner.classList.remove('hidden');
-      document.getElementById('challengeTitle').textContent = state.challenge.title;
-      document.getElementById('challengeDesc').textContent = state.challenge.desc;
-      document.getElementById('challengeProgressBar').style.width = '0%';
-      document.getElementById('challengeBadge').textContent = '进行中';
+      document.getElementById('challengeTitle').textContent = t(state.challenge.titleKey);
+      document.getElementById('challengeDesc').textContent = t(state.challenge.descKey);
+      document.getElementById('challengeProgressBar').style.width = state.challengeWon ? '100%' : ((state.challengeHoldTime / 1.2) * 100).toFixed(1) + '%';
+      document.getElementById('challengeBadge').textContent = state.challengeWon ? t('chBadgeDone') : t('chBadgeActive');
     }
 
     function showVictoryModal() {
       const modal = document.getElementById('victoryModal');
       document.getElementById('victoryStats').textContent =
-        `共使用 ${state.gears.length} 个齿轮、${state.belts.length} 条皮带，传动平稳无冲突！`;
+        t('victoryStats', { gears: state.gears.length, belts: state.belts.length });
       modal.classList.remove('hidden');
       updateStatusBadge();
     }
@@ -3163,7 +3574,7 @@
       const bodyEl = document.getElementById('inspectorBody');
 
       if (!ui.selected) {
-        titleEl.textContent = '工作台总览';
+        titleEl.textContent = t('inspOverview');
         const motors = state.gears.filter(g => g.isMotor).length;
         const maxRpm = state.gears.reduce((m, g) => Math.max(m, Math.abs(radToRpm(g.omega))), 0);
         const maxTorque = state.gears.reduce((m, g) => Math.max(m, g.torque), 0);
@@ -3171,42 +3582,42 @@
         bodyEl.innerHTML = `
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[var(--muted-foreground)]">齿轮 / 皮带</div>
+              <div class="text-[var(--muted-foreground)]">${t('ovGearsBelts')}</div>
               <div class="text-sm font-mono font-semibold mt-0.5 tabular-nums">${state.gears.length} / ${state.belts.length}</div>
             </div>
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[var(--muted-foreground)]">活塞 / 音铃</div>
+              <div class="text-[var(--muted-foreground)]">${t('ovPistonsChimes')}</div>
               <div class="text-sm font-mono font-semibold mt-0.5 tabular-nums">${state.pistons.length} / ${state.chimes.length}</div>
             </div>
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[var(--muted-foreground)]">最高转速</div>
+              <div class="text-[var(--muted-foreground)]">${t('ovMaxRpm')}</div>
               <div class="text-sm font-mono font-semibold mt-0.5 tabular-nums" id="ovMaxRpm">${maxRpm.toFixed(1)} RPM</div>
             </div>
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[var(--muted-foreground)]">最大扭矩</div>
+              <div class="text-[var(--muted-foreground)]">${t('ovMaxTorque')}</div>
               <div class="text-sm font-mono font-semibold mt-0.5 tabular-nums" id="ovMaxTorque">${maxTorque.toFixed(1)} N·m</div>
             </div>
           </div>
 
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
-            <div class="font-semibold text-[var(--foreground)]">机械建造小贴士</div>
+            <div class="font-semibold text-[var(--foreground)]">${t('tipsHeading')}</div>
             <ul class="space-y-1.5 text-[var(--muted-foreground)] leading-relaxed list-disc pl-4">
-              <li><strong class="text-[var(--foreground)]">复合变速箱：</strong>按 <kbd class="px-1 rounded bg-[var(--secondary)] font-mono">Q</kbd> 切换到表层 B，把小齿轮叠在大齿轮中心即可<strong class="text-[var(--foreground)]">同轴锁定</strong>共享转速。</li>
-              <li><strong class="text-[var(--foreground)]">反向传动：</strong>外啮合齿轮自动反向；选中皮带可切换<strong class="text-[var(--foreground)]">交叉 8 字皮带</strong>实现远距反向。</li>
-              <li><strong class="text-[var(--foreground)]">八音盒机关：</strong>给任意齿轮勾选“安装拨片”，或用曲柄活塞末端去敲击铜铃（记得打开右上角音效！）。</li>
-              <li><strong class="text-[var(--foreground)]">奇环卡死：</strong>三个齿轮互相两两啮合会形成死锁，系统会实时标红告警。</li>
+              <li>${t('tip1')}</li>
+              <li>${t('tip2')}</li>
+              <li>${t('tip3')}</li>
+              <li>${t('tip4')}</li>
             </ul>
           </div>
 
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-            <div class="font-semibold text-[var(--foreground)]">快捷键</div>
+            <div class="font-semibold text-[var(--foreground)]">${t('shortcutsHeading')}</div>
             <div class="grid grid-cols-2 gap-y-1 text-[var(--muted-foreground)]">
-              <span><kbd class="font-mono text-[var(--foreground)]">Space</kbd> 运行/暂停</span>
-              <span><kbd class="font-mono text-[var(--foreground)]">Q</kbd> 切换 A/B 层</span>
-              <span><kbd class="font-mono text-[var(--foreground)]">R</kbd> 旋转活塞轨</span>
-              <span><kbd class="font-mono text-[var(--foreground)]">Del</kbd> 删除选中</span>
-              <span><kbd class="font-mono text-[var(--foreground)]">Alt</kbd> 自由微调</span>
-              <span><kbd class="font-mono text-[var(--foreground)]">Ctrl+Z</kbd> 撤销</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Space</kbd> ${t('scSpace')}</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Q</kbd> ${t('scQ')}</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">R</kbd> ${t('scR')}</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Del</kbd> ${t('scDel')}</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Alt</kbd> ${t('scAlt')}</span>
+              <span><kbd class="font-mono text-[var(--foreground)]">Ctrl+Z</kbd> ${t('scUndo')}</span>
             </div>
           </div>
         `;
@@ -3217,37 +3628,37 @@
       if (ui.selected.type === 'gear') {
         const g = getGear(ui.selected.id);
         if (!g) { ui.selected = null; updateInspector(); return; }
-        titleEl.textContent = g.isTarget ? '目标发电机' : (g.isMotor ? '电机齿轮' : `齿轮 #${g.id}`);
+        titleEl.textContent = g.isTarget ? t('inspTargetGear') : (g.isMotor ? t('inspMotorGear') : t('inspGearN', { id: g.id }));
         const rpm = radToRpm(g.omega);
-        const dirText = Math.abs(rpm) < 0.05 ? '静止' : (rpm > 0 ? '顺时针 CW ↻' : '逆时针 CCW ↺');
+        const dirText = Math.abs(rpm) < 0.05 ? t('dirIdle') : (rpm > 0 ? t('dirCW') : t('dirCCW'));
         const hasCoaxPartner = state.gears.some(o => o.id !== g.id && o.layer !== g.layer && Math.hypot(o.x - g.x, o.y - g.y) <= COAX_TOL);
 
         bodyEl.innerHTML = `
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[var(--muted-foreground)]">实时转速</div>
+              <div class="text-[var(--muted-foreground)]">${t('liveRpm')}</div>
               <div id="inspGearRpm" class="text-sm font-mono font-semibold mt-0.5 tabular-nums">${rpm >= 0.05 ? '+' : ''}${rpm.toFixed(1)} RPM</div>
             </div>
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[var(--muted-foreground)]">传递扭矩</div>
+              <div class="text-[var(--muted-foreground)]">${t('transTorque')}</div>
               <div id="inspGearTorque" class="text-sm font-mono font-semibold mt-0.5 tabular-nums">${g.torque.toFixed(1)} N·m</div>
             </div>
           </div>
           <div class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-between">
-            <span class="text-[var(--muted-foreground)]">运行状态</span>
-            <span id="inspGearState" class="font-medium ${g.jammed ? 'text-[var(--error)]' : ''}">${g.jammed ? '⚠ ' + g.jamReason : dirText}</span>
+            <span class="text-[var(--muted-foreground)]">${t('runState')}</span>
+            <span id="inspGearState" class="font-medium ${g.jammed ? 'text-[var(--error)]' : ''}">${g.jammed ? '⚠ ' + t(g.jamReason) : dirText}</span>
           </div>
 
           ${g.isTarget ? `
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[var(--muted-foreground)]">目标要求</div>
-              <div class="text-sm font-mono font-semibold text-[var(--success)] mt-0.5">${g.targetRpm >= 0 ? '+' : ''}${g.targetRpm} RPM (${g.targetRpm >= 0 ? '顺时针' : '逆时针'})</div>
+              <div class="text-[var(--muted-foreground)]">${t('targetReq')}</div>
+              <div class="text-sm font-mono font-semibold text-[var(--success)] mt-0.5">${g.targetRpm >= 0 ? '+' : ''}${g.targetRpm} RPM (${g.targetRpm >= 0 ? t('cwWord') : t('ccwWord')})</div>
             </div>
           ` : ''}
 
           <div class="space-y-2 pt-1 ${g.locked ? 'opacity-50 pointer-events-none' : ''}">
             <div class="flex items-center justify-between">
-              <span class="text-[var(--muted-foreground)]">齿数 (模数固定)</span>
+              <span class="text-[var(--muted-foreground)]">${t('teethLabel')}</span>
               <span class="font-mono font-semibold">${g.teeth}T</span>
             </div>
             <div class="grid grid-cols-6 gap-1">
@@ -3257,10 +3668,10 @@
             </div>
 
             <div class="flex items-center justify-between pt-1">
-              <span class="text-[var(--muted-foreground)]">装配图层</span>
+              <span class="text-[var(--muted-foreground)]">${t('buildLayer')}</span>
               <div class="flex gap-1">
-                <button data-set-layer="0" class="h-7 px-2.5 rounded border text-xs cursor-pointer ${g.layer === 0 ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">底盘 A (铜)</button>
-                <button data-set-layer="1" class="h-7 px-2.5 rounded border text-xs cursor-pointer ${g.layer === 1 ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">表层 B (钢)</button>
+                <button data-set-layer="0" class="h-7 px-2.5 rounded border text-xs cursor-pointer ${g.layer === 0 ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">${t('layerAFull')}</button>
+                <button data-set-layer="1" class="h-7 px-2.5 rounded border text-xs cursor-pointer ${g.layer === 1 ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">${t('layerBFull')}</button>
               </div>
             </div>
           </div>
@@ -3268,23 +3679,23 @@
           ${!g.isTarget && !g.locked ? `
             <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
               <label class="flex items-center justify-between cursor-pointer">
-                <span class="font-medium">⚡ 设为动力电机</span>
+                <span class="font-medium">${t('setAsMotor')}</span>
                 <input id="chkIsMotor" type="checkbox" ${g.isMotor ? 'checked' : ''} class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
               </label>
 
               ${g.isMotor ? `
                 <div class="space-y-1.5 pt-1 border-t border-[var(--border)]">
                   <div class="flex items-center justify-between">
-                    <span class="text-[var(--muted-foreground)]">电机转速</span>
+                    <span class="text-[var(--muted-foreground)]">${t('motorSpeed')}</span>
                     <div class="flex items-center gap-1.5">
                       <span id="lblMotorRpm" class="font-mono font-semibold tabular-nums">${g.motorRpm >= 0 ? '+' : ''}${g.motorRpm} RPM</span>
-                      <button id="btnReverseMotor" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs cursor-pointer" title="反转方向">⇄</button>
+                      <button id="btnReverseMotor" class="px-1.5 py-0.5 rounded bg-[var(--secondary)] border border-[var(--border)] text-xs cursor-pointer" title="${t('reverseDir')}">⇄</button>
                     </div>
                   </div>
                   <input id="rngMotorRpm" type="range" min="-120" max="120" step="5" value="${g.motorRpm}" class="w-full" />
 
                   <div class="flex items-center justify-between pt-1">
-                    <span class="text-[var(--muted-foreground)]">输入扭矩</span>
+                    <span class="text-[var(--muted-foreground)]">${t('inputTorque')}</span>
                     <span id="lblMotorTorque" class="font-mono font-semibold tabular-nums">${g.motorTorque} N·m</span>
                   </div>
                   <input id="rngMotorTorque" type="range" min="2" max="50" step="2" value="${g.motorTorque}" class="w-full" />
@@ -3295,23 +3706,23 @@
 
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
             <label class="flex items-center justify-between cursor-pointer">
-              <span class="font-medium">♪ 安装敲击拨片</span>
+              <span class="font-medium">${t('installPin')}</span>
               <input id="chkHasPin" type="checkbox" ${g.hasPin ? 'checked' : ''} class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
             </label>
             ${!hasCoaxPartner ? `
               <button id="btnAddCoax" class="w-full h-8 rounded-md bg-[var(--secondary)] hover:opacity-90 text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
-                + 在${g.layer === 0 ? '表层 B' : '底盘 A'}叠加同轴齿轮
+                ${t('addCoaxBtn', { layer: g.layer === 0 ? t('layerB') : t('layerA') })}
               </button>
             ` : `
-              <div class="text-[var(--muted-foreground)] text-xs">✓ 已绑定同轴复合齿轮</div>
+              <div class="text-[var(--muted-foreground)] text-xs">${t('coaxBound')}</div>
             `}
           </div>
 
           ${!g.locked ? `
             <button id="btnDeleteSelected" class="w-full h-8 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-medium cursor-pointer">
-              删除该齿轮
+              ${t('delGear')}
             </button>
-          ` : `<div class="text-[var(--muted-foreground)] text-center">🔒 关卡固定部件</div>`}
+          ` : `<div class="text-[var(--muted-foreground)] text-center">${t('lockedPart')}</div>`}
         `;
 
         // Bind gear inspector events
@@ -3383,28 +3794,28 @@
         const b = getBelt(ui.selected.id);
         if (!b) { ui.selected = null; updateInspector(); return; }
         const gA = getGear(b.gearA), gB = getGear(b.gearB);
-        titleEl.textContent = `传动皮带 #${b.id}`;
+        titleEl.textContent = t('inspBeltN', { id: b.id });
         const ratio = gA && gB ? (gA.teeth / gB.teeth).toFixed(2) : '-';
 
         bodyEl.innerHTML = `
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
             <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">连接齿轮</span>
+              <span class="text-[var(--muted-foreground)]">${t('connectedGears')}</span>
               <span class="font-mono font-semibold">${gA ? gA.teeth + 'T' : '?'} ↔ ${gB ? gB.teeth + 'T' : '?'}</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">传动速比</span>
-              <span class="font-mono font-semibold">${b.crossed ? '反向 ' : '同向 '}×${ratio}</span>
+              <span class="text-[var(--muted-foreground)]">${t('transRatio')}</span>
+              <span class="font-mono font-semibold">${b.crossed ? t('beltRevDir') : t('beltSameDir')}×${ratio}</span>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-1.5">
-            <button id="btnBeltOpen" class="h-8 rounded-md border font-medium cursor-pointer ${!b.crossed ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">开口 (同向)</button>
-            <button id="btnBeltCross" class="h-8 rounded-md border font-medium cursor-pointer ${b.crossed ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">交叉 8字 (反向)</button>
+            <button id="btnBeltOpen" class="h-8 rounded-md border font-medium cursor-pointer ${!b.crossed ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">${t('beltOpen')}</button>
+            <button id="btnBeltCross" class="h-8 rounded-md border font-medium cursor-pointer ${b.crossed ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] border-[var(--border)]'}">${t('beltCross')}</button>
           </div>
 
           <button id="btnDeleteSelected" class="w-full h-8 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-medium cursor-pointer">
-            拆除该皮带
+            ${t('delBelt')}
           </button>
         `;
         document.getElementById('btnBeltOpen').addEventListener('click', () => {
@@ -3421,7 +3832,7 @@
       if (ui.selected.type === 'piston') {
         const p = getPiston(ui.selected.id);
         if (!p) { ui.selected = null; updateInspector(); return; }
-        titleEl.textContent = `曲柄连杆活塞 #${p.id}`;
+        titleEl.textContent = t('inspPistonN', { id: p.id });
         const deg = Math.round(((p.railAngle * 180) / Math.PI + 360) % 360);
         const pct = Math.round(p.crankRatio * 100);
 
@@ -3429,14 +3840,14 @@
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-[var(--muted-foreground)]">导轨倾角</span>
+                <span class="text-[var(--muted-foreground)]">${t('railAngle')}</span>
                 <span id="lblRailDeg" class="font-mono font-semibold">${deg}°</span>
               </div>
               <input id="rngRailAngle" type="range" min="0" max="345" step="15" value="${deg}" class="w-full" />
             </div>
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-[var(--muted-foreground)]">曲柄偏心距（行程）</span>
+                <span class="text-[var(--muted-foreground)]">${t('crankEcc')}</span>
                 <span id="lblCrankPct" class="font-mono font-semibold">${pct}%</span>
               </div>
               <input id="rngCrankRatio" type="range" min="30" max="80" step="2" value="${pct}" class="w-full" />
@@ -3444,7 +3855,7 @@
           </div>
 
           <button id="btnDeleteSelected" class="w-full h-8 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-medium cursor-pointer">
-            删除该活塞机构
+            ${t('delPiston')}
           </button>
         `;
 
@@ -3480,22 +3891,22 @@
       if (ui.selected.type === 'chime') {
         const c = getChime(ui.selected.id);
         if (!c) { ui.selected = null; updateInspector(); return; }
-        titleEl.textContent = `调音铜铃 #${c.id}`;
+        titleEl.textContent = t('inspChimeN', { id: c.id });
 
         bodyEl.innerHTML = `
           <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
-            <div class="text-[var(--muted-foreground)]">选择音高（C 大调五声音阶）</div>
+            <div class="text-[var(--muted-foreground)]">${t('chimePitchHint')}</div>
             <div class="grid grid-cols-4 gap-1.5">
               ${CHIME_NOTES.map((n, idx) => `
                 <button data-note-idx="${idx}" class="h-8 rounded border font-mono text-xs cursor-pointer ${c.noteIdx === idx ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--card)] border-[var(--border)]'}">${n.name}</button>
               `).join('')}
             </div>
             <button id="btnTestChime" class="w-full h-8 mt-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium cursor-pointer">
-              ♪ 试敲发声
+              ${t('testChime')}
             </button>
           </div>
           <button id="btnDeleteSelected" class="w-full h-8 rounded-md border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] font-medium cursor-pointer">
-            删除该铜铃
+            ${t('delChime')}
           </button>
         `;
 
@@ -3541,12 +3952,21 @@
     // =========================================================================
     // 15. DOM EVENT WIRING & KEYBOARD SHORTCUTS
     // =========================================================================
+    function updateSoundLabel() {
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? t('soundOn') : t('soundOff');
+    }
+
     function toggleSound(forceState = null) {
       soundEnabled = forceState !== null ? forceState : !soundEnabled;
       if (soundEnabled) ensureAudio();
-      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
-      document.getElementById('soundLabel').textContent = soundEnabled ? '音效开' : '静音';
+      updateSoundLabel();
     }
+
+    document.getElementById('btnLang').addEventListener('click', () => {
+      langStore.toggleLang();
+    });
+    langStore.onChange((lang) => applyLanguage(lang));
 
     document.querySelectorAll('.tool-item').forEach(btn => {
       btn.addEventListener('click', () => setTool(btn.dataset.tool));
@@ -3734,6 +4154,7 @@
     setTool('select');
     updatePlaceButtons();
     loadPreset('showcase');
+    applyLanguage(currentLang);
 
     let lastTime = performance.now();
     let hudTimer = 0;
