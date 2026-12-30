@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>SryImNoob Blog (English)</title>
+    <link>https://sryimnoob.com/blog/</link>
+    <atom:link href="https://sryimnoob.com/blog/feed.en.xml" rel="self" type="application/rss+xml" />
+    <description>Systems architecture, formal verification, state machines, concurrent orchestration, and tiny embedded sandboxes.</description>
+    <language>en</language>
+    <item>
+      <title>From 1.3 KB E-Ink Sandboxes to CALM Orchestration: A Cross-Scale Architecture Map for AFSM, Vouch, and the dessen Pattern</title>
+      <link>https://sryimnoob.com/blog/posts/micro-sandboxes-to-calm-orchestration/en/</link>
+      <guid isPermaLink="true">https://sryimnoob.com/blog/posts/micro-sandboxes-to-calm-orchestration/en/</guid>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
+      <description>A 1.3 KB RISC-V sandbox for e-ink readers (Free-Ink/dessen) on one end, and FSM / Statechart / Petri Net / BSP / CALM orchestration on the other. Grounded in dessen&#x27;s source code, AFSM v0.5, and Vouch S1/K1, this essay maps how all three fit together without overlapping.</description>
+    </item>
+  </channel>
+</rss>

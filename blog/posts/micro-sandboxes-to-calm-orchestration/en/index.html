@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From 1.3 KB E-Ink Sandboxes to CALM Orchestration: A Cross-Scale Architecture Map for AFSM, Vouch, and the dessen Pattern — SryImNoob</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b45309'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fef3c7'/%3E%3C/svg%3E" />
+  <meta name="description" content="A 1.3 KB RISC-V sandbox for e-ink readers (Free-Ink/dessen) on one end, and FSM / Statechart / Petri Net / BSP / CALM orchestration on the other. Grounded in dessen&#x27;s source code, AFSM v0.5, and Vouch S1/K1, this essay maps how all three fit together without overlapping." />
+  <link rel="canonical" href="https://sryimnoob.com/blog/posts/micro-sandboxes-to-calm-orchestration/en/" />
+  <link rel="alternate" hreflang="en" href="https://sryimnoob.com/blog/posts/micro-sandboxes-to-calm-orchestration/en/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://sryimnoob.com/blog/posts/micro-sandboxes-to-calm-orchestration/zh/" />
+  <link rel="alternate" hreflang="x-default" href="https://sryimnoob.com/blog/posts/micro-sandboxes-to-calm-orchestration/" />
+  <script src="../../../../site-theme.js"></script>
+  <script src="../../../../site-i18n.js"></script>
+  <link rel="stylesheet" href="../../../../assets/site.css" />
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a href="../../../../" class="brand">
+          <span class="brand-mark">S</span>
+          <span>sryimnoob.com</span>
+        </a>
+        <div class="nav-links">
+          <a href="../../../../" class="nav-link" data-i18n="navHome">Home</a>
+          <a href="../../../../blog/" class="nav-link active" data-i18n="navBlog">Blog</a>
+          <a href="../../../../gearcraft/" class="nav-link">GearCraft</a>
+        </div>
+      </div>
+      <div class="top-controls">
+        <button id="btnTheme" class="ctrl-btn" title="Toggle Theme / 切换主题" aria-label="Toggle Theme">
+          <span id="themeIcon">☀</span>
+        </button>
+        <button id="btnLang" class="ctrl-btn" data-alt-url="../zh/" title="Switch Language / 切换中英文" aria-label="Switch Language">
+          <span id="langOptEn" class="lang-pill active">EN</span>
+          <span class="lang-sep">/</span>
+          <span id="langOptZh" class="lang-pill">中</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-wide">
+    <a class="article-back" href="../../../">← Back to Blog</a>
+    <div class="article-layout">
+      <article>
+        <header class="article-header">
+          <div class="article-kicker"><time datetime="2026-12-30">2026-12-30</time> <span>·</span> 11 min read <span>·</span> Cross-Project Architecture</div>
+          <h1>From 1.3 KB E-Ink Sandboxes to CALM Orchestration: A Cross-Scale Architecture Map for AFSM, Vouch, and the dessen Pattern</h1>
+          <p class="article-subtitle">Tiny embedded RISC-V sandboxes and distributed orchestration models look like opposite ends of systems engineering — until you see they solve the exact same boundary problem at two scales.</p>
+          <div class="article-meta-bar">
+            <div class="post-tags"><span class="tag-chip">Architecture</span><span class="tag-chip">AFSM</span><span class="tag-chip">Vouch</span><span class="tag-chip">Concurrency</span><span class="tag-chip">Embedded</span></div>
+            <a class="lang-switch-banner" id="articleAltLink" href="../zh/">阅读中文版 →</a>
+          </div>
+        </header>
+
+        <details class="toc-mobile"><summary>On this page</summary><ul class="toc-list"><li class="toc-item-h2"><a href="#1-five-underappreciated-lessons-from-free-ink-dessen-s-source-code">1. Five Underappreciated Lessons from Free-Ink/dessen&#x27;s Source Code</a></li><li class="toc-item-h3"><a href="#1-a-1-3-kb-resumable-stepper-gives-you-zero-color-algebraic-effects">1. A 1.3 KB Resumable Stepper Gives You Zero-Color Algebraic Effects</a></li><li class="toc-item-h3"><a href="#2-single-source-api-codegen-forced-sanitization-and-zero-cost-test-hooks">2. Single-Source .api Codegen, Forced Sanitization, and Zero-Cost Test Hooks</a></li><li class="toc-item-h3"><a href="#3-fail-closed-capability-manifests">3. Fail-Closed Capability Manifests</a></li><li class="toc-item-h3"><a href="#4-tiny-tcb-by-borrowing-a-mature-standard-isa">4. Tiny TCB by Borrowing a Mature Standard ISA</a></li><li class="toc-item-h3"><a href="#5-deterministic-testing-by-externalizing-every-source-of-non-determinism">5. Deterministic Testing by Externalizing Every Source of Non-Determinism</a></li><li class="toc-item-h2"><a href="#2-the-orchestration-continuum-from-fsm-to-calm">2. The Orchestration Continuum: From FSM to CALM</a></li><li class="toc-item-h3"><a href="#a-concrete-bridge-reading-vouch-s-settlement-spec-through-calm">A Concrete Bridge: Reading Vouch&#x27;s Settlement Spec Through CALM</a></li><li class="toc-item-h2"><a href="#3-positioning-afsm-v0-5-vouch-and-the-dessen-shell">3. Positioning AFSM v0.5, Vouch, and the dessen Shell</a></li><li class="toc-item-h3"><a href="#three-high-leverage-intersections">Three High-Leverage Intersections</a></li><li class="toc-item-h2"><a href="#4-roadmap-three-hard-boundaries">4. Roadmap &amp; Three Hard Boundaries</a></li><li class="toc-item-h3"><a href="#phased-execution-plan">Phased Execution Plan</a></li><li class="toc-item-h2"><a href="#references-baselines">References &amp; Baselines</a></li></ul></details>
+
+        <div class="prose">
+<p>I recently stumbled onto <a href="https://github.com/Free-Ink/dessen" target="_blank" rel="noopener noreferrer">Free-Ink/dessen</a> and immediately fell in love with its design: a <strong>1.3 KB sandboxed RISC-V (RV32IM/IMC) runtime</strong> for e-ink readers that lets you drop compiled micro-binaries into <code>/plugins/</code> and run them safely without ever reflashing the firmware.</p>
+
+<p>At the same time, my own projects pull me toward the exact opposite scale — concurrent and distributed orchestration models (<strong>FSM, Statechart, Petri Nets, Bulk Synchronous Parallel, and CALM: Consistency As Logical Monotonicity</strong>) alongside contract-first formal verification for business cores.</p>
+
+<p>On the surface, those two interests look miles apart: one tiny (64 KB of RAM on an ESP32 e-reader), one vast (distributed pipelines, consensus boundaries, and proof kernels). Yet reading <code>Free-Ink/dessen</code> line by line alongside my two repositories — <a href="https://github.com/PseudoPower/AFSM" target="_blank" rel="noopener noreferrer"><strong>AFSM</strong></a> (now at <code>v0.5.0.0</code> + <code>kernel-json-ir</code>) and <a href="https://github.com/PseudoPower/vouch" target="_blank" rel="noopener noreferrer"><strong>Vouch</strong></a> (Design v5, S0/K0 complete, S1.1/K1.0 in progress) — snapped everything into a single frame.</p>
+
+<blockquote><p><strong>The shared underlying question</strong>: How do you compose semi-trusted, resource-bounded, or fault-prone computation units across ultra-narrow explicit boundaries while keeping the whole system <strong>inspectable, snapshottable, and verifiable</strong>?</p></blockquote>
+
+<p>This post captures that cross-scale architecture map: five sharp lessons straight from <code>dessen</code>&#x27;s codebase, a unified continuum from FSM to CALM, and a clean division of labor between <strong>AFSM</strong>, <strong>Vouch</strong>, and the <strong><code>dessen</code> execution shell</strong>.</p>
+
+<hr />
+
+<h2 id="1-five-underappreciated-lessons-from-free-ink-dessen-s-source-code">1. Five Underappreciated Lessons from <code>Free-Ink/dessen</code>&#x27;s Source Code<a class="heading-anchor" href="#1-five-underappreciated-lessons-from-free-ink-dessen-s-source-code" aria-label="Anchor">#</a></h2>
+
+<p>The headline number (&quot;1.3 KB interpreter&quot;) is catchy, but the real engineering craft lives in how <code>dessen</code> structures <strong>control flow, capability boundaries, and deterministic testing</strong> around that core:</p>
+
+<h3 id="1-a-1-3-kb-resumable-stepper-gives-you-zero-color-algebraic-effects">1. A 1.3 KB Resumable Stepper Gives You Zero-Color Algebraic Effects<a class="heading-anchor" href="#1-a-1-3-kb-resumable-stepper-gives-you-zero-color-algebraic-effects" aria-label="Anchor">#</a></h3>
+
+<p>In <a href="https://github.com/Free-Ink/dessen/blob/master/vm/dessen_vm.h" target="_blank" rel="noopener noreferrer"><code>vm/dessen_vm.h</code></a>, the entire VM state is six flat fields:</p>
+
+<pre><code class="language-c">typedef struct dvm {
+  uint32_t x[32];      // registers; x[0] stays 0
+  uint32_t pc;
+  uint8_t *mem;        // guest memory, host-owned
+  uint32_t mem_size;   // must be &gt;= 4
+  uint64_t icount;     // instructions executed so far
+  uint32_t fault_addr; // pc or data address of the last fault
+} dvm_t;
+
+int dvm_run(dvm_t *vm, uint32_t budget, dvm_ecall_fn ecall, void *ctx);</code></pre>
+
+<p>Notice one subtle guarantee: before invoking <code>ecall(vm, ctx)</code>, the interpreter advances <code>vm-&gt;pc</code> past the <code>ECALL</code> instruction. Every single syscall boundary is therefore <strong>natively suspendable and resumable</strong>.</p>
+
+<p>Now look at <a href="https://github.com/Free-Ink/dessen/blob/master/freeink/DessenFreeInk.h" target="_blank" rel="noopener noreferrer"><code>freeink/DessenFreeInk.h</code></a> and <a href="https://github.com/Free-Ink/dessen/blob/master/apps/asynctest.c" target="_blank" rel="noopener noreferrer"><code>apps/asynctest.c</code></a>: the host models an app as an explicit 6-state machine (<code>Running | Waiting | Busy | Launch | Exited | Faulted</code>). Guest code makes a plain synchronous call like <code>dsn_net_request(...)</code>, while the host&#x27;s <code>beginNet()</code> returns <code>kBusy</code>, parks the VM in place, keeps the UI loop ticking with an instruction <code>budget</code>, and writes the result into <code>vm-&gt;x[10]</code> once the network call completes.</p>
+
+<p><strong>Straight-line synchronous code inside the guest; async orchestration and runaway-budget protection outside in the host.</strong> That is structurally isomorphic to AFSM v0.5&#x27;s <code>AFSM.Effect</code> (pure Outbox kernel + host-side two-phase crash-reconciling shell).</p>
+
+<h3 id="2-single-source-api-codegen-forced-sanitization-and-zero-cost-test-hooks">2. Single-Source <code>.api</code> Codegen, Forced Sanitization, and Zero-Cost Test Hooks<a class="heading-anchor" href="#2-single-source-api-codegen-forced-sanitization-and-zero-cost-test-hooks" aria-label="Anchor">#</a></h3>
+
+<p><a href="https://github.com/Free-Ink/dessen/blob/master/abi/freeink.api" target="_blank" rel="noopener noreferrer"><code>abi/freeink.api</code></a> is the single source of truth; <code>tools/gen_api.py</code> compiles it into both guest wrappers (C, Rust, Zig) and the host-side sanitizing dispatch:</p>
+
+<ul><li>Cross-boundary buffers are explicitly typed as <code>buf</code> (bounds-checked read slice), <code>out</code> (bounds-checked write slice), or <code>str</code> (copied and NUL-terminated on the host to prevent TOCTOU);</li><li>Drawing coordinates are clipped and range-checked in dispatch — guest values are never trusted directly;</li><li><code>[desktop]</code>-tagged calls (<code>#6 panic</code>, <code>#28 describe</code>) wire into <a href="https://github.com/Free-Ink/dessen/blob/master/host/Describe.h" target="_blank" rel="noopener noreferrer"><code>host/Describe.h</code></a> and <a href="https://github.com/Free-Ink/dessen/blob/master/host/TraceTarget.h" target="_blank" rel="noopener noreferrer"><code>host/TraceTarget.h</code></a> for semantic UI assertions on desktop, while generating <strong>zero bytes</strong> in the device firmware.</li></ul>
+
+<h3 id="3-fail-closed-capability-manifests">3. Fail-Closed Capability Manifests<a class="heading-anchor" href="#3-fail-closed-capability-manifests" aria-label="Anchor">#</a></h3>
+
+<p>In <a href="https://github.com/Free-Ink/dessen/blob/master/host/Manifest.h" target="_blank" rel="noopener noreferrer"><code>host/Manifest.h</code></a>, any unrecognized token inside <code>&quot;requires&quot;: [...]</code> sets <code>NeedUnknown = 1u &lt;&lt; 31</code>, causing <code>meets()</code> to reject the app outright. <strong>No silent downgrade</strong> — the exact same safety discipline enforced by Vouch&#x27;s audit rules and AFSM&#x27;s schema-hashed <code>CircuitSnapshot</code> validation.</p>
+
+<h3 id="4-tiny-tcb-by-borrowing-a-mature-standard-isa">4. Tiny TCB by Borrowing a Mature Standard ISA<a class="heading-anchor" href="#4-tiny-tcb-by-borrowing-a-mature-standard-isa" aria-label="Anchor">#</a></h3>
+
+<p>Instead of inventing a bespoke bytecode or embedding a garbage-collected script VM, <code>dessen</code> targets <strong>RV32IM(C)</strong> — inheriting C, Rust, and Zig compilers for free while keeping the runtime tiny enough to audit by eye. <a href="https://github.com/Free-Ink/dessen/blob/master/docs/alternatives.md" target="_blank" rel="noopener noreferrer"><code>docs/alternatives.md</code></a> benchmarks 14 options on ESP32-C3 (<code>-Os</code>):</p>
+
+<div class="table-wrap"><table><thead><tr><th>Engine</th><th>Artifact</th><th>Engine Flash</th><th>Tradeoff</th></tr></thead><tbody><tr><td><strong>dessen</strong></td><td>Compiled RV32IM <code>.bin</code></td><td><strong>~9.6 KB</strong> (1.3 KB VM + 8.1 KB binding)</td><td>Zero GC, tiny auditable TCB; optional <code>-DDVM_RVC=1</code> (+0.7 KB flash saves ~21% app RAM)</td></tr><tr><td><strong>wasm3</strong></td><td><code>.wasm</code></td><td>~74 KB (+ 8.1 KB binding)</td><td>~9× larger, still requires a compiler toolchain</td></tr><tr><td><strong>Lua 5.4 / MicroQuickJS</strong></td><td>Script source</td><td>~119 KB / ~109 KB (+ binding &amp; heap)</td><td>12–15× flash plus GC heap, hard to bound strictly</td></tr><tr><td><strong>zForth</strong></td><td>Forth source</td><td>~5 KB</td><td>Small enough to run <em>as a dessen app</em>, high authoring friction</td></tr></tbody></table></div>
+
+<h3 id="5-deterministic-testing-by-externalizing-every-source-of-non-determinism">5. Deterministic Testing by Externalizing Every Source of Non-Determinism<a class="heading-anchor" href="#5-deterministic-testing-by-externalizing-every-source-of-non-determinism" aria-label="Anchor">#</a></h3>
+
+<p><a href="https://github.com/Free-Ink/dessen/blob/master/host/Session.h" target="_blank" rel="noopener noreferrer"><code>host/Session.h</code></a> injects <code>seed</code> (PRNG), <code>now</code> (clock), <code>fsRoot</code>/<code>netRoot</code>, and input streams through <code>RunConfig</code>, emitting both a call trace and a framebuffer PNG — mirroring AFSM v0.5&#x27;s <code>AFSM.DST</code> (SplitMix64 <code>SimRng</code> + virtual <code>SimTime</code> + offline interactive SVG debugger <code>AFSM.Debug.HTML</code>).</p>
+
+<hr />
+
+<h2 id="2-the-orchestration-continuum-from-fsm-to-calm">2. The Orchestration Continuum: From FSM to CALM<a class="heading-anchor" href="#2-the-orchestration-continuum-from-fsm-to-calm" aria-label="Anchor">#</a></h2>
+
+<p>Seen side by side, the five orchestration models are not rivals — they form a continuum ordered by <strong>scale and coordination semantics</strong>:</p>
+
+<div class="table-wrap"><table><thead><tr><th>Scale</th><th>Model</th><th>Core Primitives</th><th>Problem Solved</th><th>Cost / Limit</th><th>Status &amp; Next Step in Our Stack</th></tr></thead><tbody><tr><td>Micro</td><td><strong>FSM / Mealy / Moore</strong></td><td>Discrete modes, explicit state <code>s</code>, <code>(s, a) -&gt; (s&#x27;, b)</code></td><td>Deterministic, closure-free, trivial to snapshot &amp; statically check causality</td><td><strong>State explosion</strong> as concerns combine; no hierarchy or concurrency</td><td><strong>Complete in AFSM v0.5</strong>: <code>PSM</code>, <code>CMoore</code>, <code>Causality</code>, <code>KernelSpec</code></td></tr><tr><td>Micro → Meso</td><td><strong>Statechart</strong></td><td>Hierarchical OR-states, orthogonal AND-regions, history, RTC macro-steps</td><td>Tames state explosion; clean entry/exit lifecycles &amp; interruption handling</td><td>Assumes a <strong>single logical clock &amp; broadcast domain</strong></td><td><strong>Halfway in AFSM</strong> (<code>modePSM</code>/<code>switchPSM</code> + <code>****</code> orthogonal); add hierarchical OR &amp; history</td></tr><tr><td>Meso</td><td><strong>Petri Net (CPN)</strong></td><td>Places (resource tokens) &amp; atomic Transitions consuming/producing tokens</td><td>Directly models <strong>fork/join, mutual exclusion, bounded backpressure, deadlock &amp; P-invariants</strong></td><td>Non-deterministic firing choices; reachability explosion</td><td><strong>Channels exist in AFSM</strong> (<code>BoundedChan</code>/<code>AccumChan</code>/<code>StagedCircuit</code>); add static deadlock &amp; P-invariant analysis</td></tr><tr><td>Meso → Macro</td><td><strong>BSP / Streaming Epoch Barriers</strong></td><td><strong>Superstep</strong> = local pure compute + async messaging + <strong>consistent barrier</strong></td><td>Folds massive parallelism back into a <strong>deterministic, replayable, globally snapshottable</strong> Mealy machine</td><td>Straggler latency; stalls under network partitions</td><td><strong>AFSM v0.4/v0.5 ships Chandy-Lamport Epoch-Barrier + GGPO Rollback + DST</strong>; add explicit partitioned <code>Superstep</code></td></tr><tr><td>Macro</td><td><strong>CALM</strong></td><td><strong>Logical monotonicity (semilattices / CRDTs)</strong> &amp; <strong>non-monotonic seal points</strong></td><td>Exact theorem: monotonic strata need <strong>zero coordination</strong>; isolate locks/barriers strictly to non-monotonic cuts</td><td>Real business logic always contains non-monotonic decisions (debits, rejections)</td><td><strong>Next leap</strong>: AFSM <code>LatticeChan</code> stratification + <strong>Vouch proving monotonicity / commutativity / idempotence</strong></td></tr></tbody></table></div>
+
+<h3 id="a-concrete-bridge-reading-vouch-s-settlement-spec-through-calm">A Concrete Bridge: Reading Vouch&#x27;s Settlement Spec Through CALM<a class="heading-anchor" href="#a-concrete-bridge-reading-vouch-s-settlement-spec-through-calm" aria-label="Anchor">#</a></h3>
+
+<p>The CALM theorem (<em>Consistency As Logical Monotonicity</em>) turns <strong>algebraic laws in a specification</strong> directly into <strong>coordination boundaries in a distributed system</strong>. Take Vouch&#x27;s clearing example (<code>examples/settlement/v1.vch</code>):</p>
+
+<ul><li>Its cross-input laws <code>swap_neighbors</code> (commutativity / order independence) and <code>split_two</code> (additivity) reveal that <strong>accumulating per-account net deltas alongside a monotone validity bit (<code>True → False</code>) forms a commutative join-semilattice</strong>. That stratum can run completely coordination-free across shards — out-of-order, retried, and parallel (matching AFSM&#x27;s <code>AccumChan</code> / future <code>LatticeChan</code>).</li><li>Meanwhile, <code>DEC-003</code> (appending one invalid self-transfer after a valid prefix flips the whole batch from <code>Commit</code> to <code>Reject</code>) and the final non-negative balance check are <strong>logically non-monotonic</strong>: more input can retract an earlier <code>Commit</code>.</li></ul>
+
+<p>CALM tells you immediately: <strong>leave aggregation lock-free, and place an explicit seal boundary (batch cut, Epoch-Barrier, or consensus point) right at the <code>Commit / Reject</code> decision.</strong></p>
+
+<figure class="diagram">
+<svg viewBox="0 0 760 250" role="img" aria-label="CALM Stratification Applied to Vouch Settlement">
+  <defs>
+    <marker id="arrow-en-calm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+  <!-- Left: Monotonic Stratum -->
+  <rect x="14" y="18" width="320" height="214" rx="12" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.5" stroke-dasharray="6 4" />
+  <text x="28" y="43" fill="var(--tip-border)" font-size="12.5" font-weight="700">CALM Monotonic Stratum (Coordination-Free)</text>
+  <rect x="28" y="59" width="292" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2" />
+  <text x="42" y="82" fill="var(--text)" font-size="12" font-weight="700">Sharded Delta Fold · AccumChan / LatticeChan</text>
+  <text x="42" y="103" fill="var(--muted)" font-size="11">Δ(acct) += amount (swap_neighbors · split_two)</text>
+  <rect x="28" y="135" width="292" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2" />
+  <text x="42" y="158" fill="var(--text)" font-size="12" font-weight="700">Monotone Validity Semilattice (True → False)</text>
+  <text x="42" y="179" fill="var(--muted)" font-size="11">all_valid &amp;= (amt &gt; 0 &amp;&amp; from != to &amp;&amp; known)</text>
+  <text x="28" y="218" fill="var(--muted)" font-size="10.5">Vouch laws certify semilattice axioms (comm · assoc · idem)</text>
+
+  <!-- Middle: Barrier -->
+  <line x1="334" y1="125" x2="386" y2="125" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-en-calm)" />
+  <rect x="392" y="28" width="96" height="194" rx="10" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.8" />
+  <text x="440" y="96" text-anchor="middle" fill="var(--warn-border)" font-size="12" font-weight="700">Seal Point</text>
+  <text x="440" y="118" text-anchor="middle" fill="var(--text)" font-size="11">Epoch-Barrier</text>
+  <text x="440" y="136" text-anchor="middle" fill="var(--text)" font-size="11">/ BSP Cut</text>
+  <text x="440" y="160" text-anchor="middle" fill="var(--muted)" font-size="10.5">AFSM Runtime</text>
+  <line x1="488" y1="125" x2="534" y2="125" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-en-calm)" />
+
+  <!-- Right: Non-monotonic Decision -->
+  <rect x="540" y="18" width="206" height="214" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+  <text x="554" y="43" fill="var(--accent)" font-size="12.5" font-weight="700">Non-Monotonic Core (Vouch)</text>
+  <rect x="554" y="61" width="178" height="72" rx="8" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.2" />
+  <text x="566" y="84" fill="var(--text)" font-size="12" font-weight="700">settle Final Verdict</text>
+  <text x="566" y="103" fill="var(--muted)" font-size="11">all_valid ∧ nonnegative</text>
+  <text x="566" y="120" fill="var(--muted)" font-size="11">⇒ Commit / Reject (DEC-003)</text>
+  <rect x="554" y="147" width="178" height="66" rx="8" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.2" />
+  <text x="566" y="169" fill="var(--text)" font-size="12" font-weight="700">AdapterOk + Outbox</text>
+  <text x="566" y="188" fill="var(--muted)" font-size="11">Reject preserves old(ledger)</text>
+  <text x="566" y="204" fill="var(--muted)" font-size="11">Commit writes WAL + Outbox</text>
+</svg>
+<figcaption>Figure 1: How CALM splits Vouch's settlement semantics into a coordination-free monotonic fold and a barrier-sealed non-monotonic verdict.</figcaption>
+</figure>
+
+<hr />
+
+<h2 id="3-positioning-afsm-v0-5-vouch-and-the-dessen-shell">3. Positioning AFSM v0.5, Vouch, and the <code>dessen</code> Shell<a class="heading-anchor" href="#3-positioning-afsm-v0-5-vouch-and-the-dessen-shell" aria-label="Anchor">#</a></h2>
+
+<aside class="callout callout-important"><div class="callout-title"><span>🎯</span><span>Keeping AFSM v0.5 and Vouch Strictly Orthogonal</span></div><p>Since <strong>AFSM v0.5</strong> already includes bounded BFS model checking (<code>AFSM.Verify</code>) and zero-UB multi-backend codegen (<code>AFSM.Kernel</code> → C99 / freestanding ESP32 / Rust <code>#![no_std]</code> / Wasm+TS), it is crucial to keep the boundary with <strong>Vouch</strong> razor-sharp: <strong>AFSM</strong> owns <em>long-lived reactive state orchestration, fault-tolerant runtimes, and zero-UB fixed-width scalar circuit compilation</em>. <strong>Vouch</strong> owns <em>contract-first specification, ambiguity exploration, mathematical proof, and Witness checking for complex business logic over dynamic collections</em>.</p></aside>
+
+<figure class="diagram">
+<svg viewBox="0 0 760 365" role="img" aria-label="Three-Axis Architecture Map: Vouch, AFSM v0.5, and the dessen Shell">
+  <defs>
+    <marker id="arrow-en-arch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+  <!-- Axis 1: Vouch -->
+  <rect x="24" y="14" width="712" height="92" rx="12" fill="var(--info-bg)" stroke="var(--info-border)" stroke-width="1.5" />
+  <text x="42" y="40" fill="var(--info-border)" font-size="13.5" font-weight="700">Axis 1 · Semantics &amp; Proof Kernel: Vouch (Rust · S0/K0 done, S1.1/K1.0 in progress)</text>
+  <text x="42" y="64" fill="var(--text)" font-size="11.8">Dynamic collections (arbitrary-precision Int / List / BTreeMap), bodyless probe/diff, versioned human DEC</text>
+  <text x="42" y="86" fill="var(--muted)" font-size="11.3">Standalone first-order VCL kernel · inout + via AdapterOk · VIR→safe Rust &amp; Witness Checker</text>
+
+  <!-- Arrow Vouch -> AFSM -->
+  <line x1="230" y1="106" x2="230" y2="136" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-en-arch)" />
+  <text x="242" y="126" fill="var(--muted)" font-size="11.2">Verified business transition cores / Witness Checkers / CALM algebraic certificates</text>
+
+  <!-- Axis 2: AFSM -->
+  <rect x="24" y="140" width="712" height="100" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+  <text x="42" y="166" fill="var(--accent)" font-size="13.5" font-weight="700">Axis 2 · Orchestration, Fault-Tolerant Runtime &amp; Scalar Kernel Compiler: AFSM (Haskell · v0.5.0.0)</text>
+  <text x="42" y="190" fill="var(--text)" font-size="11.8">Shipped: PSM / CircuitF / Tropical Causality / BFS Verify / Atomic WAL / Outbox Effect / Chaos DST / GGPO Rollback</text>
+  <text x="42" y="210" fill="var(--text)" font-size="11.8">Chandy-Lamport Epoch-Barrier Snapshots · Zero-UB KernelSpec (C99 / freestanding ESP32 / Rust no_std / Wasm+TS)</text>
+  <text x="42" y="229" fill="var(--muted)" font-size="11.3">Next (v0.6): Hierarchical Statecharts · Explicit Petri Net analysis · Partitioned BSP Superstep · CALM LatticeChan</text>
+
+  <!-- Arrow AFSM -> dessen -->
+  <line x1="230" y1="240" x2="230" y2="270" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-en-arch)" />
+  <text x="242" y="260" fill="var(--muted)" font-size="11.2">Zero-libc freestanding C99 (kernel/1) → micro-binaries · Host-driven budgeted stepping</text>
+
+  <!-- Axis 3: dessen -->
+  <rect x="24" y="274" width="712" height="78" rx="12" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.5" />
+  <text x="42" y="300" fill="var(--text)" font-size="13.5" font-weight="700">Axis 3 · Tiny-TCB Execution Shell: The dessen Pattern (Embedded on Demand)</text>
+  <text x="42" y="322" fill="var(--muted)" font-size="11.8">~1.3 KB RV32IM(C) interpreter · Single-source .api codegen + Fail-Closed Manifest · Linear RAM + fuel + kBusy suspend</text>
+  <text x="42" y="341" fill="var(--muted)" font-size="11.3">Downward: runs AFSM freestanding C99 on ESP32/e-ink · Upward: hard-sandboxes untrusted candidates in Vouch S2</text>
+</svg>
+<figcaption>Figure 2: Orthogonal three-axis positioning across Vouch, AFSM v0.5, and the dessen execution shell.</figcaption>
+</figure>
+
+<div class="table-wrap"><table><thead><tr><th>Dimension</th><th><strong>AFSM (<code>v0.5.0.0</code> + <code>kernel-json-ir</code>)</strong></th><th><strong>Vouch (Design v5 · S0/K0 → S1.1/K1.0)</strong></th></tr></thead><tbody><tr><td><strong>Primary Domain</strong></td><td>Long-lived reactive state machines, staged concurrent pipelines, WAL durability, Outbox effects, chaos DST, speculative rollback</td><td>High-assurance business logic (clearing, risk, planning), bodyless contract exploration, and untrusted AI candidate verification</td></tr><tr><td><strong>Semantic Universe</strong></td><td>Fixed-width scalar registers (<code>I32</code>/<code>I64</code>/<code>KFixed64</code>/<code>F64</code>/<code>Enum</code>), discrete signal streams, synchronous circuits</td><td>Arbitrary-precision <code>Int</code>, finite <code>List&lt;T&gt;</code> &amp; canonical <code>Map&lt;K, V&gt;</code>, ADTs, relational contracts (<code>@deterministic</code> / <code>@nondet</code>)</td></tr><tr><td><strong>Verification Stack</strong></td><td>Tropical-semiring causality analysis + bounded BFS temporal checking + 4-way bit-exact differential tests + seeded chaos DST</td><td>Bodyless <code>probe</code> / <code>diff --semantic</code> + versioned DEC + standalone first-order <code>VCL</code> certificates + <code>via</code> <code>AdapterOk</code> + Witness Checkers</td></tr><tr><td><strong>Codegen &amp; Runtime</strong></td><td>Zero-UB <code>KernelSpec</code> (<code>kernel/1</code> JSON IR) → ISO C99 (incl. zero-libc freestanding for ESP32), Rust <code>#![no_std]</code>, zero-toolchain Wasm+TS; WAL / Outbox / Epoch-Barrier</td><td><code>SIR → VIR</code> → <code>#![forbid(unsafe_code)]</code> safe Rust (+ planned WASM / tiny RV32 Witness sandbox), explicit in-place isolation &amp; rollback</td></tr></tbody></table></div>
+
+<h3 id="three-high-leverage-intersections">Three High-Leverage Intersections<a class="heading-anchor" href="#three-high-leverage-intersections" aria-label="Anchor">#</a></h3>
+
+<ol><li><strong>Downward to Embedded Hardware (Ready Today): <code>AFSM kernel-json-ir</code> → <code>Free-Ink/dessen</code></strong> AFSM&#x27;s <code>origin/kernel-json-ir</code> branch already emits zero-libc <code>freestandingC99Options</code> (allowlisted libgcc symbols only, aimed at ESP32 RISC-V / Xtensa ELF apps) with flat <code>memcpy</code>-snapshottable structs. Pairing that output with a thin <code>dessen</code> <code>.api</code> shell lets you <strong>verify a state machine in Haskell (<code>Causality</code> + <code>Verify</code> + <code>DST</code>), compile it to a few-KB RV32IM(C) <code>.bin</code>, drop it onto an e-ink reader without reflashing, and persist flat snapshots across deep sleep</strong>.</li><li><strong>Upward to Concurrent Orchestration: Vouch Laws → AFSM Stratification</strong> AFSM v0.4/v0.5 already has <code>StagedCircuit</code> with Chandy-Lamport Epoch-Barrier snapshots, WAL durability, and Outbox reconciliation. As it adds CALM <code>LatticeChan</code> stratification, Vouch serves as the <strong>algebraic certifier</strong> proving that a merge operator truly satisfies commutativity, associativity, idempotence, and monotonicity before the orchestrator drops coordination.</li><li><strong>Hard Isolation for Witness Runtime: The <code>dessen</code> Pattern → Vouch S2</strong> Vouch encourages letting AI or external solvers propose fast, untrusted candidates (such as <code>plan</code> transfer optimizers), verified at runtime by a tiny proved Checker (<code>executes_to</code>). Running untrusted candidates inside a ~500-line <code>#![forbid(unsafe_code)]</code> Rust RV32IM sandbox gives:<ul><li>Physical inability to leak I/O or mutate host <code>Ledger</code> before validation;</li><li>O(1) arena discard and fallback on failure;</li><li>Turning <code>resource_bound</code> (currently <code>Unknown</code> in Vouch&#x27;s evidence ledger) into a <strong>deterministic, portable RAM + instruction-<code>fuel</code> hard cap</strong>.</li></ul></li></ol>
+
+<hr />
+
+<h2 id="4-roadmap-three-hard-boundaries">4. Roadmap &amp; Three Hard Boundaries<a class="heading-anchor" href="#4-roadmap-three-hard-boundaries" aria-label="Anchor">#</a></h2>
+
+<h3 id="phased-execution-plan">Phased Execution Plan<a class="heading-anchor" href="#phased-execution-plan" aria-label="Anchor">#</a></h3>
+
+<ul><li class="task-item"><span class="task-box" aria-hidden="true">☐</span><div><strong>Phase 1 · Close Vouch S1/K1</strong>: Finish S1.1/K1.0 (<code>inout</code>, <code>via</code> observation bridge, <code>AdapterOk</code> mutation tests, 3-way <code>SIR ≡ VCL ≡ Rust</code> differential verification), then advance to S1.2/K1.1 (shrinking, SAT/SMT finite behavior tables, and <code>.vpf</code> inductive proofs). Along the way, establish a fail-closed <code>.api</code> capability manifest for FFI and add a semilattice/monotonic merge law example.</div></li><li class="task-item"><span class="task-box" aria-hidden="true">☐</span><div><strong>Phase 2 · Stretch AFSM to v0.6 on Both Ends</strong>: Merge <code>kernel-json-ir</code> and ship a minimal <code>AFSM freestanding C99 → dessen RV32IM(C) .bin</code> demo with desktop <code>Session</code> replay and deep-sleep state restore; on the orchestration end, add hierarchical Statecharts, explicit Petri Net checks, partitioned <code>Superstep</code>, and <code>LatticeChan</code> (highlighting coordination-free strata vs Epoch-Barrier cuts in circuit diagrams).</div></li><li class="task-item"><span class="task-box" aria-hidden="true">☐</span><div><strong>Phase 3 · The Unifying Flagship Demo</strong>: <strong>Offline Edge Ledger + Distributed Periodic Clearing</strong>. An edge device inside a <code>dessen</code> sandbox runs an AFSM-compiled zero-UB Statechart kernel logging monotonic offline operations → upon reconnection, AFSM <code>LatticeChan</code> folds deltas coordination-free (CALM) with <code>Durable</code>/<code>Effect</code> Outbox persistence → at epoch cut, an AFSM Epoch-Barrier triggers Vouch&#x27;s verified non-monotonic <code>settle</code> core, while an untrusted AI routing optimizer (<code>plan</code>) runs inside a fuel-capped RV32 sandbox checked by Vouch&#x27;s <code>executes_to</code> — all stress-tested end-to-end under <code>AFSM.DST</code> chaos simulation.</div></li></ul>
+
+<aside class="callout callout-warning"><div class="callout-title"><span>⚠️</span><span>Three Hard Boundaries Not to Cross</span></div><ol><li><strong>Never put a bytecode interpreter on production hot paths</strong>: A <code>dessen</code>-class interpreter shines for low-frequency edge UI, untrusted plugins, and deterministic audit replay, not million-ops/sec clearing hot paths. High-throughput production paths stay on <code>VIR → safe Rust</code> and <code>AFSM.Codegen.C99/Rust</code>.</li><li><strong>Never push formal proofs down to machine words</strong>: Vouch&#x27;s <code>VCL</code> stays small and auditable precisely because it reasons over arbitrary-precision math values and canonical <code>BTreeMap</code>s. Sandboxing belongs at the execution boundary, never inside the proof kernel.</li><li><strong>Never fuse <code>AFSM.Kernel</code> and <code>Vouch VIR</code> into one IR</strong>: <code>AFSM.Kernel</code> targets zero-allocation fixed-width scalar circuits with 4-way bit-exact zero-UB codegen; <code>Vouch VIR</code> targets dynamic collections, <code>BigInt</code>, and incremental CoW/Witness isolation. Let them collaborate across narrow contracts rather than diluting both.</li></ol></aside>
+
+<hr />
+
+<h2 id="references-baselines">References &amp; Baselines<a class="heading-anchor" href="#references-baselines" aria-label="Anchor">#</a></h2>
+
+<ul><li><a href="https://github.com/Free-Ink/dessen" target="_blank" rel="noopener noreferrer">Free-Ink/dessen</a> (<code>v0.2.0</code> <code>master</code>: <code>vm/dessen_vm.h</code>, <code>freeink/DessenFreeInk.h</code>, <code>abi/freeink.api</code>, <code>host/Manifest.h</code>, <code>host/Session.h</code>, <code>docs/alternatives.md</code>)</li><li><a href="https://github.com/PseudoPower/AFSM" target="_blank" rel="noopener noreferrer">PseudoPower/AFSM</a> (<code>v0.5.0.0</code> &amp; <code>kernel-json-ir</code> branch: <code>AFSM.Para</code>, <code>AFSM.Circuit.Concurrent</code>, <code>AFSM.Effect</code>, <code>AFSM.DST</code>, <code>AFSM.Rollback</code>, <code>AFSM.Kernel</code>, <code>AFSM.Codegen.C99</code>)</li><li><a href="https://github.com/PseudoPower/vouch" target="_blank" rel="noopener noreferrer">PseudoPower/vouch</a> (Design v5 · S0/K0 Prototype &amp; in-progress S1.1/K1.0: <code>vouch-kernel</code>, <code>vouch-vir</code>, <code>vouch-codegen-rust</code>, <code>docs/mvp-architecture.md</code>)</li></ul>
+        </div>
+      </article>
+      <aside class="toc-sidebar" aria-label="On this page"><div class="toc-title">On this page</div><ul class="toc-list"><li class="toc-item-h2"><a href="#1-five-underappreciated-lessons-from-free-ink-dessen-s-source-code">1. Five Underappreciated Lessons from Free-Ink/dessen&#x27;s Source Code</a></li><li class="toc-item-h3"><a href="#1-a-1-3-kb-resumable-stepper-gives-you-zero-color-algebraic-effects">1. A 1.3 KB Resumable Stepper Gives You Zero-Color Algebraic Effects</a></li><li class="toc-item-h3"><a href="#2-single-source-api-codegen-forced-sanitization-and-zero-cost-test-hooks">2. Single-Source .api Codegen, Forced Sanitization, and Zero-Cost Test Hooks</a></li><li class="toc-item-h3"><a href="#3-fail-closed-capability-manifests">3. Fail-Closed Capability Manifests</a></li><li class="toc-item-h3"><a href="#4-tiny-tcb-by-borrowing-a-mature-standard-isa">4. Tiny TCB by Borrowing a Mature Standard ISA</a></li><li class="toc-item-h3"><a href="#5-deterministic-testing-by-externalizing-every-source-of-non-determinism">5. Deterministic Testing by Externalizing Every Source of Non-Determinism</a></li><li class="toc-item-h2"><a href="#2-the-orchestration-continuum-from-fsm-to-calm">2. The Orchestration Continuum: From FSM to CALM</a></li><li class="toc-item-h3"><a href="#a-concrete-bridge-reading-vouch-s-settlement-spec-through-calm">A Concrete Bridge: Reading Vouch&#x27;s Settlement Spec Through CALM</a></li><li class="toc-item-h2"><a href="#3-positioning-afsm-v0-5-vouch-and-the-dessen-shell">3. Positioning AFSM v0.5, Vouch, and the dessen Shell</a></li><li class="toc-item-h3"><a href="#three-high-leverage-intersections">Three High-Leverage Intersections</a></li><li class="toc-item-h2"><a href="#4-roadmap-three-hard-boundaries">4. Roadmap &amp; Three Hard Boundaries</a></li><li class="toc-item-h3"><a href="#phased-execution-plan">Phased Execution Plan</a></li><li class="toc-item-h2"><a href="#references-baselines">References &amp; Baselines</a></li></ul></aside>
+    </div>
+
+    <footer>
+      <span>© 2026 SryImNoob · Hosted on GitHub Pages</span>
+      <span>Use the top-right toggle to switch to the Chinese version</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const PAGE_LANG = 'en';
+      const OTHER_LANG = 'zh';
+      const ALT_URL = '../zh/';
+      const store = window.SiteI18n;
+      const theme = window.SiteTheme;
+
+      // Respect explicit ?lang= override on article URLs
+      try {
+        const urlLang = new URLSearchParams(window.location.search).get('lang');
+        if (urlLang && urlLang.toLowerCase().startsWith(OTHER_LANG)) {
+          if (store) store.setLang(OTHER_LANG);
+          window.location.replace(ALT_URL + window.location.hash);
+          return;
+        }
+      } catch (_) {}
+
+      function goAlt() {
+        if (store) store.setLang(OTHER_LANG);
+        window.location.href = ALT_URL + window.location.hash;
+      }
+
+      document.getElementById('btnLang').addEventListener('click', goAlt);
+      document.getElementById('articleAltLink').addEventListener('click', () => {
+        if (store) store.setLang(OTHER_LANG);
+      });
+
+      function syncThemeIcon() {
+        const isDark = theme ? theme.getTheme() === 'dark' : document.documentElement.classList.contains('dark');
+        document.getElementById('themeIcon').textContent = isDark ? '☀' : '🌙';
+      }
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        if (theme) theme.toggleTheme();
+        syncThemeIcon();
+      });
+      if (theme) theme.onChange(syncThemeIcon);
+      syncThemeIcon();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "micro-sandboxes-to-calm-orchestration",
+    "date": "2026-12-30",
+    "updated": "2026-12-30",
+    "tags": [
+      "Architecture",
+      "AFSM",
+      "Vouch",
+      "Concurrency",
+      "Embedded"
+    ],
+    "zh": {
+      "title": "从 1.3 KB 墨水屏沙箱到 CALM 分布式编排：AFSM、Vouch 与 dessen 范式的跨尺度架构思考",
+      "subtitle": "嵌入式微沙箱和广域并发编排看似“一大一小”，本质上却是在两个尺度解同一道题。结合 AFSM v0.5 与 Vouch S1/K1 现状，梳理跨项目定位、清晰边界与演进蓝图。",
+      "summary": "一边是 1.3 KB 嵌入式 RISC-V 微沙箱（Free-Ink/dessen），一边是 FSM / Statechart / Petri Net / BSP / CALM 并发编排——看似一大一小，其实在两个尺度上回答同一个核心问题。本文精读 dessen 源码，结合 AFSM v0.5 与 Vouch S1/K1 的实态，给出不重叠、可演进的三轴架构布局。",
+      "tags": [
+        "Architecture",
+        "AFSM",
+        "Vouch",
+        "Concurrency",
+        "Embedded"
+      ],
+      "series": "跨项目架构笔记",
+      "readingMinutes": 13,
+      "url": "./blog/posts/micro-sandboxes-to-calm-orchestration/zh/"
+    },
+    "en": {
+      "title": "From 1.3 KB E-Ink Sandboxes to CALM Orchestration: A Cross-Scale Architecture Map for AFSM, Vouch, and the dessen Pattern",
+      "subtitle": "Tiny embedded RISC-V sandboxes and distributed orchestration models look like opposite ends of systems engineering — until you see they solve the exact same boundary problem at two scales.",
+      "summary": "A 1.3 KB RISC-V sandbox for e-ink readers (Free-Ink/dessen) on one end, and FSM / Statechart / Petri Net / BSP / CALM orchestration on the other. Grounded in dessen's source code, AFSM v0.5, and Vouch S1/K1, this essay maps how all three fit together without overlapping.",
+      "tags": [
+        "Architecture",
+        "AFSM",
+        "Vouch",
+        "Concurrency",
+        "Embedded"
+      ],
+      "series": "Cross-Project Architecture",
+      "readingMinutes": 11,
+      "url": "./blog/posts/micro-sandboxes-to-calm-orchestration/en/"
+    }
+  }
+]

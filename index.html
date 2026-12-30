@@ -3,281 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SryImNoob — 个人网站</title>
+  <title>SryImNoob — 个人网站与博客</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b45309'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fef3c7'/%3E%3C/svg%3E" />
-  <meta name="description" content="SryImNoob's personal site & interactive web experiments — including GearCraft 2D mechanical sandbox." />
+  <meta name="description" content="SryImNoob's personal site, bilingual systems architecture blog, and interactive experiments — AFSM, Vouch, and GearCraft 2D." />
+  <link rel="alternate" type="application/rss+xml" title="SryImNoob Blog (中文)" href="./blog/feed.zh.xml" />
+  <link rel="alternate" type="application/rss+xml" title="SryImNoob Blog (English)" href="./blog/feed.en.xml" />
+  <script src="./site-theme.js"></script>
   <script src="./site-i18n.js"></script>
-  <style>
-    :root {
-      --bg: #f5f2eb;
-      --surface: #fffdf8;
-      --surface-alt: #efe9dd;
-      --border: #dfd6c7;
-      --text: #241e15;
-      --muted: #6b5e4c;
-      --accent: #b45309;
-      --accent-fg: #ffffff;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root:not(.light) {
-        --bg: #14161b;
-        --surface: #1c1f26;
-        --surface-alt: #262a34;
-        --border: #2e3340;
-        --text: #f1f5f9;
-        --muted: #94a3b8;
-        --accent: #d97706;
-        --accent-fg: #ffffff;
-      }
-    }
-    html.dark {
-      --bg: #14161b;
-      --surface: #1c1f26;
-      --surface-alt: #262a34;
-      --border: #2e3340;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #d97706;
-      --accent-fg: #ffffff;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
-    }
-    a { color: inherit; text-decoration: none; }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-    .topbar-inner {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 0.75rem 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      font-weight: 700;
-      font-size: 0.95rem;
-      letter-spacing: -0.02em;
-    }
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: var(--accent-fg);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 0.85rem;
-      font-weight: 700;
-    }
-    .top-controls {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .ctrl-btn {
-      height: 32px;
-      padding: 0 0.5rem;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--text);
-      font-size: 0.75rem;
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.2rem;
-      cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.12s ease;
-    }
-    .ctrl-btn:hover { opacity: 0.9; }
-    .ctrl-btn:active { transform: scale(0.96); }
-    .lang-pill {
-      padding: 2px 6px;
-      border-radius: 4px;
-      line-height: 1.2;
-    }
-    .lang-pill.active {
-      background: var(--accent);
-      color: var(--accent-fg);
-      font-weight: 600;
-    }
-    .lang-sep { opacity: 0.4; }
-
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 2.5rem 1.25rem 3.5rem;
-    }
-    .hero {
-      padding: 1.5rem 0 2.5rem;
-    }
-    .hero h1 {
-      font-size: clamp(1.85rem, 4vw, 2.5rem);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.2;
-    }
-    .hero p {
-      margin-top: 0.75rem;
-      color: var(--muted);
-      font-size: 1rem;
-      max-width: 600px;
-    }
-
-    .section {
-      margin-bottom: 2.25rem;
-    }
-    .section-title {
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      margin-bottom: 0.9rem;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem 1.4rem;
-    }
-    .projects-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1rem;
-    }
-    .project-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.85rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem 1.4rem;
-      transition: transform 0.16s ease, border-color 0.16s ease;
-    }
-    .project-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent);
-    }
-    .project-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-    .project-name {
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-    .project-tag {
-      font-size: 0.75rem;
-      font-family: ui-monospace, SFMono-Regular, monospace;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: var(--surface-alt);
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
-    .project-desc {
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-    .project-cta {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-
-    .skills-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 0.9rem;
-    }
-    .skill-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem 1.15rem;
-    }
-    .skill-card h3 {
-      font-size: 0.92rem;
-      font-weight: 600;
-      margin-bottom: 0.3rem;
-    }
-    .skill-card p {
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-
-    .contact-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-    .contact-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.55rem 1rem;
-      border-radius: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 0.88rem;
-      font-weight: 500;
-      transition: border-color 0.15s ease;
-    }
-    .contact-link:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    footer {
-      margin-top: 3rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--border);
-      font-size: 0.82rem;
-      color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-  </style>
+  <link rel="stylesheet" href="./assets/site.css" />
 </head>
 <body>
   <nav class="topbar">
     <div class="topbar-inner">
-      <a href="./" class="brand">
-        <span class="brand-mark">S</span>
-        <span>sryimnoob.com</span>
-      </a>
+      <div class="brand-group">
+        <a href="./" class="brand">
+          <span class="brand-mark">S</span>
+          <span>sryimnoob.com</span>
+        </a>
+        <div class="nav-links">
+          <a href="./" class="nav-link active" data-i18n="navHome">首页</a>
+          <a href="./blog/" class="nav-link" data-i18n="navBlog">博客</a>
+          <a href="./gearcraft/" class="nav-link">GearCraft</a>
+        </div>
+      </div>
       <div class="top-controls">
         <button id="btnTheme" class="ctrl-btn" title="Toggle Theme / 切换主题" aria-label="Toggle Theme">
           <span id="themeIcon">☀</span>
@@ -294,12 +42,70 @@
   <main class="container">
     <header class="hero">
       <h1 data-i18n="heroTitle">你好，我是 SryImNoob</h1>
-      <p data-i18n="heroSubtitle">热爱技术与交互式实验的开发者。这里收录我折腾的一些开源工具、物理模拟小玩具与学习笔记。</p>
+      <p data-i18n="heroSubtitle">关注编程语言、形式化验证、显式状态机与并发编排、以及极简嵌入式运行时。这里收录我的双语架构笔记、开源项目与交互式沙盒。</p>
     </header>
 
     <section class="section">
-      <h2 class="section-title" data-i18n="secProjects">项目与在线实验</h2>
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="secWriting">最新架构笔记</h2>
+        <a class="section-more" href="./blog/" data-i18n="allPostsCta">查看全部文章 →</a>
+      </div>
+      <div class="post-list" id="latestPosts">
+        <article class="post-card">
+          <div class="post-card-meta">
+            <time datetime="2026-12-30">2026-12-30</time>
+            <span>·</span>
+            <span data-i18n="featuredSeries">跨项目架构笔记</span>
+          </div>
+          <a class="post-card-title" id="featuredPostLink" href="./blog/posts/micro-sandboxes-to-calm-orchestration/zh/" data-i18n="featuredPostTitle">
+            从 1.3 KB 墨水屏沙箱到 CALM 分布式编排：AFSM、Vouch 与 dessen 范式的跨尺度架构思考
+          </a>
+          <p class="post-card-summary" data-i18n="featuredPostSummary">
+            一边是 1.3 KB 嵌入式 RISC-V 微沙箱，一边是 FSM / Statechart / Petri Net / BSP / CALM 并发编排——看似一大一小，其实在两个尺度上解同一道题。结合 AFSM v0.5 与 Vouch S1/K1 现状梳理完整跨项目定位。
+          </p>
+          <div class="post-card-footer">
+            <div class="post-tags">
+              <span class="tag-chip">Architecture</span>
+              <span class="tag-chip">AFSM</span>
+              <span class="tag-chip">Vouch</span>
+              <span class="tag-chip">Concurrency</span>
+            </div>
+            <div class="post-lang-links">
+              <a class="post-lang-link" id="featuredZh" href="./blog/posts/micro-sandboxes-to-calm-orchestration/zh/">中文</a>
+              <a class="post-lang-link" id="featuredEn" href="./blog/posts/micro-sandboxes-to-calm-orchestration/en/">EN</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="secProjects">项目与在线实验</h2>
+      </div>
       <div class="projects-grid">
+        <a href="https://github.com/PseudoPower/AFSM" target="_blank" rel="noopener noreferrer" class="project-card">
+          <div class="project-header">
+            <span class="project-name">AFSM</span>
+            <span class="project-tag">Haskell · v0.5</span>
+          </div>
+          <p class="project-desc" data-i18n="afsmDesc">
+            显式状态函数式状态机与电路编译器栈：集成因果检验、BFS 模型检验、原子 WAL、Outbox 效应、混沌 DST、GGPO 回滚、Epoch-Barrier 并发快照与零 UB C99/Rust/Wasm 后端。
+          </p>
+          <span class="project-cta" data-i18n="repoCta">查看仓库 →</span>
+        </a>
+
+        <a href="https://github.com/PseudoPower/vouch" target="_blank" rel="noopener noreferrer" class="project-card">
+          <div class="project-header">
+            <span class="project-name">Vouch</span>
+            <span class="project-tag">Rust · Design v5</span>
+          </div>
+          <p class="project-desc" data-i18n="vouchDesc">
+            面向高保证业务核心的 Contract-first 语言：无实现契约探针、语义差异对比、版本化人类裁决、极小独立一阶逻辑小核 VCL 与 Witness 运行时验收。
+          </p>
+          <span class="project-cta" data-i18n="repoCta">查看仓库 →</span>
+        </a>
+
         <a href="./gearcraft/" class="project-card">
           <div class="project-header">
             <span class="project-name">⚙ GearCraft 2D</span>
@@ -317,7 +123,7 @@
             <span class="project-tag">GitHub</span>
           </div>
           <p class="project-desc" data-i18n="moreReposDesc">
-            探索 Rust 系统实验、光线追踪、交互式知识库与更多正在构建中的项目。
+            探索 Rust 系统实验、墨水屏固件工具链、光线追踪与更多正在构建中的项目。
           </p>
           <span class="project-cta" data-i18n="moreReposCta">前往 GitHub 主页 →</span>
         </a>
@@ -325,32 +131,45 @@
     </section>
 
     <section class="section">
-      <h2 class="section-title" data-i18n="secSkills">技术栈</h2>
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="secSkills">关注方向与技术栈</h2>
+      </div>
       <div class="skills-grid">
         <div class="skill-card">
-          <h3 data-i18n="skillFrontend">前端与图形交互</h3>
-          <p>HTML5 Canvas, TypeScript, JavaScript, React</p>
+          <h3 data-i18n="skillPl">编程语言与形式化验证</h3>
+          <p>Haskell, Rust, Contract-First, First-Order Kernels, Model Checking</p>
         </div>
         <div class="skill-card">
-          <h3 data-i18n="skillBackend">后端与系统编程</h3>
-          <p>Rust, Python, Node.js, Java</p>
+          <h3 data-i18n="skillConcurrency">状态机与并发编排</h3>
+          <p>Mealy / Statechart, Petri Nets, BSP, CALM, DST, Durable Execution</p>
         </div>
         <div class="skill-card">
-          <h3 data-i18n="skillData">数据与存储</h3>
-          <p>PostgreSQL, MySQL, MongoDB</p>
+          <h3 data-i18n="skillSystems">系统与极简运行时</h3>
+          <p>C99, RISC-V (RV32IM), WebAssembly, ESP32 / E-Ink Tooling</p>
         </div>
         <div class="skill-card">
-          <h3 data-i18n="skillTools">工程与工具</h3>
-          <p>Git, Docker, Linux, CI/CD</p>
+          <h3 data-i18n="skillInteractive">交互式可视化</h3>
+          <p>HTML5 Canvas, SVG Debuggers, TypeScript, Mechanical Simulations</p>
         </div>
       </div>
     </section>
 
     <section class="section">
-      <h2 class="section-title" data-i18n="secContact">联系方式</h2>
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="secContact">联系方式与订阅</h2>
+      </div>
       <div class="contact-row">
+        <a class="contact-link" href="./blog/">
+          <span data-i18n="blogLinkText">博客 · /blog</span>
+        </a>
         <a class="contact-link" href="https://github.com/SryImNoob" target="_blank" rel="noopener noreferrer">
           <span>GitHub · @SryImNoob</span>
+        </a>
+        <a class="contact-link" href="./blog/feed.zh.xml">
+          <span>RSS · 中文</span>
+        </a>
+        <a class="contact-link" href="./blog/feed.en.xml">
+          <span>RSS · EN</span>
         </a>
       </div>
     </section>
@@ -367,46 +186,110 @@
 
       const I18N = {
         zh: {
-          pageTitle: 'SryImNoob — 个人网站',
+          pageTitle: 'SryImNoob — 个人网站与博客',
+          navHome: '首页',
+          navBlog: '博客',
           heroTitle: '你好，我是 SryImNoob',
-          heroSubtitle: '热爱技术与交互式实验的开发者。这里收录我折腾的一些开源工具、物理模拟小玩具与学习笔记。',
+          heroSubtitle: '关注编程语言、形式化验证、显式状态机与并发编排、以及极简嵌入式运行时。这里收录我的双语架构笔记、开源项目与交互式沙盒。',
+          secWriting: '最新架构笔记',
+          allPostsCta: '查看全部文章 →',
+          featuredSeries: '跨项目架构笔记',
+          featuredPostTitle: '从 1.3 KB 墨水屏沙箱到 CALM 分布式编排：AFSM、Vouch 与 dessen 范式的跨尺度架构思考',
+          featuredPostSummary: '一边是 1.3 KB 嵌入式 RISC-V 微沙箱，一边是 FSM / Statechart / Petri Net / BSP / CALM 并发编排——看似一大一小，其实在两个尺度上解同一道题。结合 AFSM v0.5 与 Vouch S1/K1 现状梳理完整跨项目定位。',
           secProjects: '项目与在线实验',
+          afsmDesc: '显式状态函数式状态机与电路编译器栈：集成因果检验、BFS 模型检验、原子 WAL、Outbox 效应、混沌 DST、GGPO 回滚、Epoch-Barrier 并发快照与零 UB C99/Rust/Wasm 后端。',
+          vouchDesc: '面向高保证业务核心的 Contract-first 语言：无实现契约探针、语义差异对比、版本化人类裁决、极小独立一阶逻辑小核 VCL 与 Witness 运行时验收。',
+          repoCta: '查看仓库 →',
           tagInteractive: '在线可玩',
           gearcraftDesc: '2D 齿轮与传动机关沙盒：支持精确齿形啮合吸附、双层同轴复合变速箱、开口/交叉皮带、曲柄连杆活塞与铜铃八音盒。',
           gearcraftCta: '打开沙盒试玩 →',
           moreReposName: '更多开源仓库',
-          moreReposDesc: '探索 Rust 系统实验、光线追踪、交互式知识库与更多正在构建中的项目。',
+          moreReposDesc: '探索 Rust 系统实验、墨水屏固件工具链、光线追踪与更多正在构建中的项目。',
           moreReposCta: '前往 GitHub 主页 →',
-          secSkills: '技术栈',
-          skillFrontend: '前端与图形交互',
-          skillBackend: '后端与系统编程',
-          skillData: '数据与存储',
-          skillTools: '工程与工具',
-          secContact: '联系方式',
+          secSkills: '关注方向与技术栈',
+          skillPl: '编程语言与形式化验证',
+          skillConcurrency: '状态机与并发编排',
+          skillSystems: '系统与极简运行时',
+          skillInteractive: '交互式可视化',
+          secContact: '联系方式与订阅',
+          blogLinkText: '博客 · /blog',
           footerCopy: '© 2026 SryImNoob · 托管于 GitHub Pages',
           footerLangNote: '右上角语言设置将在全站自动同步'
         },
         en: {
-          pageTitle: 'SryImNoob — Personal Site',
+          pageTitle: 'SryImNoob — Personal Site & Blog',
+          navHome: 'Home',
+          navBlog: 'Blog',
           heroTitle: "Hi, I'm SryImNoob",
-          heroSubtitle: 'Developer into systems, interactive simulations, and creative coding experiments. Explore live web toys and open-source projects below.',
+          heroSubtitle: 'Interested in programming languages, formal verification, explicit-state machines, concurrent orchestration, and ultra-minimal embedded runtimes. Bilingual architecture essays, open-source tools, and interactive sandboxes.',
+          secWriting: 'Latest Architecture Notes',
+          allPostsCta: 'All Posts →',
+          featuredSeries: 'Cross-Project Architecture',
+          featuredPostTitle: 'From 1.3 KB E-Ink Sandboxes to CALM Orchestration: A Cross-Scale Map for AFSM, Vouch, and the dessen Pattern',
+          featuredPostSummary: 'Tiny 1.3 KB embedded RISC-V sandboxes on one end, FSM / Statechart / Petri Net / BSP / CALM orchestration on the other — seemingly opposite scales solving the exact same problem. A unified positioning map grounded in AFSM v0.5 and Vouch S1/K1.',
           secProjects: 'Projects & Live Experiments',
+          afsmDesc: 'Explicit-state functional state machines & circuit compiler stack: static causality analysis, BFS model checking, atomic WAL, Outbox effects, chaos DST, GGPO rollback, Epoch-Barrier snapshots, and zero-UB C99/Rust/Wasm backends.',
+          vouchDesc: 'A lightweight Contract-first language for verified business cores: bodyless ambiguity probing, semantic diffing, versioned human decisions, a tiny independent VCL proof kernel, and Witness runtime checking.',
+          repoCta: 'View Repository →',
           tagInteractive: 'Live Demo',
           gearcraftDesc: '2D gear & mechanical transmission sandbox featuring precision gear meshing, 2-layer coaxial gearboxes, open/crossed belts, crank-slider pistons, and musical brass chimes.',
           gearcraftCta: 'Launch Sandbox →',
           moreReposName: 'More Open-Source Repos',
-          moreReposDesc: 'Explore bare-metal Rust experiments, ray tracing, interactive textbooks, and ongoing projects.',
+          moreReposDesc: 'Explore Rust systems experiments, e-ink firmware tooling, ray tracing, and other ongoing builds.',
           moreReposCta: 'Visit GitHub Profile →',
-          secSkills: 'Tech Stack',
-          skillFrontend: 'Frontend & Graphics',
-          skillBackend: 'Systems & Backend',
-          skillData: 'Databases',
-          skillTools: 'Tooling & Infra',
-          secContact: 'Links',
+          secSkills: 'Focus Areas & Stack',
+          skillPl: 'PL & Formal Verification',
+          skillConcurrency: 'State Machines & Orchestration',
+          skillSystems: 'Systems & Tiny Runtimes',
+          skillInteractive: 'Interactive Visualizations',
+          secContact: 'Links & Feeds',
+          blogLinkText: 'Blog · /blog',
           footerCopy: '© 2026 SryImNoob · Hosted on GitHub Pages',
           footerLangNote: 'Language preference syncs site-wide'
         }
       };
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      }
+
+      let latestPosts = null;
+
+      function renderLatestPosts(lang) {
+        const container = document.getElementById('latestPosts');
+        if (!latestPosts || !latestPosts.length) {
+          const link = document.getElementById('featuredPostLink');
+          if (link) link.href = `./blog/posts/micro-sandboxes-to-calm-orchestration/${lang}/`;
+          const zh = document.getElementById('featuredZh');
+          const en = document.getElementById('featuredEn');
+          if (zh) zh.classList.toggle('primary', lang === 'zh');
+          if (en) en.classList.toggle('primary', lang === 'en');
+          return;
+        }
+        container.innerHTML = latestPosts.slice(0, 3).map(p => {
+          const loc = p[lang];
+          const readTxt = lang === 'zh' ? `约 ${loc.readingMinutes} 分钟阅读` : `${loc.readingMinutes} min read`;
+          const tagsHtml = loc.tags.map(t => `<span class="tag-chip">${esc(t)}</span>`).join('');
+          return `
+            <article class="post-card">
+              <div class="post-card-meta">
+                <time datetime="${esc(p.date)}">${esc(p.date)}</time>
+                <span>·</span>
+                <span>${esc(readTxt)}</span>
+                ${loc.series ? `<span>·</span><span>${esc(loc.series)}</span>` : ''}
+              </div>
+              <a class="post-card-title" href="${esc(loc.url)}">${esc(loc.title)}</a>
+              <p class="post-card-summary">${esc(loc.summary)}</p>
+              <div class="post-card-footer">
+                <div class="post-tags">${tagsHtml}</div>
+                <div class="post-lang-links">
+                  <a class="post-lang-link${lang === 'zh' ? ' primary' : ''}" href="${esc(p.zh.url)}">中文</a>
+                  <a class="post-lang-link${lang === 'en' ? ' primary' : ''}" href="${esc(p.en.url)}">EN</a>
+                </div>
+              </div>
+            </article>`;
+        }).join('');
+      }
 
       function applyLang(lang) {
         const l = lang === 'zh' ? 'zh' : 'en';
@@ -419,6 +302,7 @@
         });
         document.getElementById('langOptEn').classList.toggle('active', l === 'en');
         document.getElementById('langOptZh').classList.toggle('active', l === 'zh');
+        renderLatestPosts(l);
       }
 
       const store = window.SiteI18n;
@@ -426,21 +310,26 @@
       store.onChange(applyLang);
       document.getElementById('btnLang').addEventListener('click', () => store.toggleLang());
 
-      // Theme toggle
-      function isDark() {
-        if (document.documentElement.classList.contains('dark')) return true;
-        if (document.documentElement.classList.contains('light')) return false;
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
+      fetch('./blog/posts.json')
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (Array.isArray(data) && data.length) {
+            latestPosts = data;
+            renderLatestPosts(store.getLang());
+          }
+        })
+        .catch(() => {});
+
+      const theme = window.SiteTheme;
       function syncThemeIcon() {
-        document.getElementById('themeIcon').textContent = isDark() ? '☀' : '🌙';
+        const isDark = theme ? theme.getTheme() === 'dark' : document.documentElement.classList.contains('dark');
+        document.getElementById('themeIcon').textContent = isDark ? '☀' : '🌙';
       }
       document.getElementById('btnTheme').addEventListener('click', () => {
-        const nextDark = !isDark();
-        document.documentElement.classList.toggle('dark', nextDark);
-        document.documentElement.classList.toggle('light', !nextDark);
+        if (theme) theme.toggleTheme();
         syncThemeIcon();
       });
+      if (theme) theme.onChange(syncThemeIcon);
       syncThemeIcon();
     })();
   </script>
