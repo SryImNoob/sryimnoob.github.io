@@ -33,7 +33,9 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 SITE_ORIGIN = "https://sryimnoob.com"
-SITE_AUTHOR = "SryImNoob"
+SITE_AUTHOR = "Caicaizi"
+BRAND_ZH = "菜菜子之歌"
+BRAND_EN = "Song of Caicaizi"
 FAVICON_DATA = (
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' "
     "viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b45309'/%3E"
@@ -411,6 +413,7 @@ def render_topbar(root_rel: str, active: str, lang_mode: str, alt_url: Optional[
         "gearcraft": ("GearCraft", "GearCraft"),
     }
     is_en = lang_mode == "en"
+    brand_txt = BRAND_EN if is_en else BRAND_ZH
     home_txt = nav_labels["home"][1] if is_en else nav_labels["home"][0]
     blog_txt = nav_labels["blog"][1] if is_en else nav_labels["blog"][0]
     gear_txt = "GearCraft"
@@ -423,8 +426,8 @@ def render_topbar(root_rel: str, active: str, lang_mode: str, alt_url: Optional[
     <div class="topbar-inner">
       <div class="brand-group">
         <a href="{root_rel}" class="brand">
-          <span class="brand-mark">S</span>
-          <span>sryimnoob.com</span>
+          <span class="brand-mark">♪</span>
+          <span data-i18n="brandName">{brand_txt}</span>
         </a>
         <div class="nav-links">
           <a href="{root_rel}" class="nav-link{' active' if active == 'home' else ''}" data-i18n="navHome">{home_txt}</a>
@@ -462,8 +465,9 @@ def render_article_page(post: PostLocale, sibling: PostLocale) -> str:
     updated_label = (
         f"更新于 {post.updated}" if is_zh else f"Updated {post.updated}"
     ) if post.updated and post.updated != post.date else ""
-    footer_left = "© 2026 SryImNoob · 托管于 GitHub Pages" if is_zh else "© 2026 SryImNoob · Hosted on GitHub Pages"
-    footer_right = "右上角切换语言可直达本文英文版" if is_zh else "Use the top-right toggle to switch to the Chinese version"
+    footer_left = "© 2026 菜菜子 · 托管于 GitHub Pages" if is_zh else "© 2026 Caicaizi · Hosted on GitHub Pages"
+    footer_right = "右上角切换语言可直达本文英文版" if is_zh else "Flip the top-right toggle anytime to hop over to the Chinese version ✨"
+    brand_title = BRAND_ZH if is_zh else BRAND_EN
 
     tags_html = "".join(f'<span class="tag-chip">{html.escape(t)}</span>' for t in post.tags)
     toc_items = "".join(
@@ -496,7 +500,7 @@ def render_article_page(post: PostLocale, sibling: PostLocale) -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{html.escape(post.title)} — SryImNoob</title>
+  <title>{html.escape(post.title)} — {brand_title}</title>
   <link rel="icon" href="{FAVICON_DATA}" />
   <meta name="description" content="{html.escape(post.summary, quote=True)}" />
   <link rel="canonical" href="{canonical}" />
@@ -703,11 +707,11 @@ def render_blog_index(pairs: List[Tuple[PostLocale, PostLocale]]) -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>博客 — SryImNoob</title>
+  <title>博客 — 菜菜子之歌</title>
   <link rel="icon" href="{FAVICON_DATA}" />
-  <meta name="description" content="SryImNoob 的中英文技术博客：系统架构、形式化验证、状态机与并发编排、嵌入式微沙箱。" />
-  <link rel="alternate" type="application/rss+xml" title="SryImNoob Blog (中文)" href="./feed.zh.xml" />
-  <link rel="alternate" type="application/rss+xml" title="SryImNoob Blog (English)" href="./feed.en.xml" />
+  <meta name="description" content="菜菜子之歌 · 博客 — 一条大河波浪宽，风吹稻花香两岸。" />
+  <link rel="alternate" type="application/rss+xml" title="菜菜子之歌 · 博客（中文）" href="./feed.zh.xml" />
+  <link rel="alternate" type="application/rss+xml" title="Song of Caicaizi · Blog (English)" href="./feed.en.xml" />
   <script src="../site-theme.js"></script>
   <script src="../site-i18n.js"></script>
   <link rel="stylesheet" href="../assets/site.css" />
@@ -718,7 +722,7 @@ def render_blog_index(pairs: List[Tuple[PostLocale, PostLocale]]) -> str:
   <main class="container">
     <header class="hero">
       <h1 data-i18n="blogTitle">架构笔记与技术博客</h1>
-      <p data-i18n="blogSubtitle">记录我在编程语言、形式化验证（Vouch）、状态机与并发编排（AFSM）以及极简嵌入式运行时的工程思考。每篇文章均提供完整中英文版本。</p>
+      <p data-i18n="blogSubtitle">一条大河波浪宽，风吹稻花香两岸</p>
     </header>
 
     <div class="filter-bar">
@@ -734,7 +738,7 @@ def render_blog_index(pairs: List[Tuple[PostLocale, PostLocale]]) -> str:
     </section>
 
     <footer>
-      <span data-i18n="footerCopy">© 2026 SryImNoob · 托管于 GitHub Pages</span>
+      <span data-i18n="footerCopy">© 2026 菜菜子 · 托管于 GitHub Pages</span>
       <span data-i18n="footerLangNote">右上角语言设置将在全站自动同步</span>
     </footer>
   </main>
@@ -748,26 +752,28 @@ def render_blog_index(pairs: List[Tuple[PostLocale, PostLocale]]) -> str:
 
       const UI = {{
         zh: {{
-          pageTitle: '博客 — SryImNoob',
+          pageTitle: '博客 — 菜菜子之歌',
+          brandName: '菜菜子之歌',
           navHome: '首页',
           navBlog: '博客',
           blogTitle: '架构笔记与技术博客',
-          blogSubtitle: '记录我在编程语言、形式化验证（Vouch）、状态机与并发编排（AFSM）以及极简嵌入式运行时的工程思考。每篇文章均提供完整中英文版本。',
+          blogSubtitle: '一条大河波浪宽，风吹稻花香两岸',
           allTag: '全部',
           readMin: (m) => `约 ${{m}} 分钟阅读`,
-          footerCopy: '© 2026 SryImNoob · 托管于 GitHub Pages',
+          footerCopy: '© 2026 菜菜子 · 托管于 GitHub Pages',
           footerLangNote: '右上角语言设置将在全站自动同步'
         }},
         en: {{
-          pageTitle: 'Blog — SryImNoob',
+          pageTitle: 'Blog — Song of Caicaizi',
+          brandName: 'Song of Caicaizi',
           navHome: 'Home',
           navBlog: 'Blog',
-          blogTitle: 'Architecture Notes & Engineering Blog',
-          blogSubtitle: 'Notes on programming languages, formal verification (Vouch), state machines & concurrent orchestration (AFSM), and tiny embedded sandboxes. Every post is authored in both Chinese and English.',
+          blogTitle: 'Notebook & Deep-Dive Essays',
+          blogSubtitle: 'A wide river rolling with bright waves, a warm breeze drifting across golden fields — welcome to my little garden of wild ideas ✨',
           allTag: 'All',
           readMin: (m) => `${{m}} min read`,
-          footerCopy: '© 2026 SryImNoob · Hosted on GitHub Pages',
-          footerLangNote: 'Language preference syncs site-wide'
+          footerCopy: '© 2026 Caicaizi · Hosted on GitHub Pages',
+          footerLangNote: 'Flip the language toggle anytime — the whole site follows along ✨'
         }}
       }};
 
@@ -863,11 +869,11 @@ def render_blog_index(pairs: List[Tuple[PostLocale, PostLocale]]) -> str:
 
 def render_rss(pairs: List[Tuple[PostLocale, PostLocale]], lang: str) -> str:
     is_zh = lang == "zh"
-    title = "SryImNoob 博客（中文）" if is_zh else "SryImNoob Blog (English)"
+    title = "菜菜子之歌 · 博客（中文）" if is_zh else "Song of Caicaizi · Blog (English)"
     desc = (
-        "系统架构、形式化验证、状态机与并发编排、嵌入式微沙箱。"
+        "一条大河波浪宽，风吹稻花香两岸。"
         if is_zh
-        else "Systems architecture, formal verification, state machines, concurrent orchestration, and tiny embedded sandboxes."
+        else "A wide river rolling with bright waves, a warm breeze drifting across golden fields — Caicaizi's bilingual notebook."
     )
     items_xml = []
     for zh, en in pairs:

@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SryImNoob — 个人网站与博客</title>
+  <title>菜菜子之歌</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b45309'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fef3c7'/%3E%3C/svg%3E" />
-  <meta name="description" content="SryImNoob's personal site, bilingual systems architecture blog, and interactive experiments — AFSM, Vouch, and GearCraft 2D." />
-  <link rel="alternate" type="application/rss+xml" title="SryImNoob Blog (中文)" href="./blog/feed.zh.xml" />
-  <link rel="alternate" type="application/rss+xml" title="SryImNoob Blog (English)" href="./blog/feed.en.xml" />
+  <meta name="description" content="菜菜子之歌（Song of Caicaizi）— 在山的那边海的那边。双语架构笔记、开源项目与交互式沙盒。" />
+  <link rel="alternate" type="application/rss+xml" title="菜菜子之歌 · 博客（中文）" href="./blog/feed.zh.xml" />
+  <link rel="alternate" type="application/rss+xml" title="Song of Caicaizi · Blog (English)" href="./blog/feed.en.xml" />
   <script src="./site-theme.js"></script>
   <script src="./site-i18n.js"></script>
   <link rel="stylesheet" href="./assets/site.css" />
@@ -17,8 +17,8 @@
     <div class="topbar-inner">
       <div class="brand-group">
         <a href="./" class="brand">
-          <span class="brand-mark">S</span>
-          <span>sryimnoob.com</span>
+          <span class="brand-mark">♪</span>
+          <span data-i18n="brandName">菜菜子之歌</span>
         </a>
         <div class="nav-links">
           <a href="./" class="nav-link active" data-i18n="navHome">首页</a>
@@ -41,8 +41,8 @@
 
   <main class="container">
     <header class="hero">
-      <h1 data-i18n="heroTitle">你好，我是 SryImNoob</h1>
-      <p data-i18n="heroSubtitle">关注编程语言、形式化验证、显式状态机与并发编排、以及极简嵌入式运行时。这里收录我的双语架构笔记、开源项目与交互式沙盒。</p>
+      <h1 data-i18n="heroTitle">你好，我是菜菜子</h1>
+      <p data-i18n="heroSubtitle">在山的那边海的那边</p>
     </header>
 
     <section class="section">
@@ -175,7 +175,7 @@
     </section>
 
     <footer>
-      <span data-i18n="footerCopy">© 2026 SryImNoob · 托管于 GitHub Pages</span>
+      <span data-i18n="footerCopy">© 2026 菜菜子 · 托管于 GitHub Pages</span>
       <span data-i18n="footerLangNote">右上角语言设置将在全站自动同步</span>
     </footer>
   </main>
@@ -186,11 +186,12 @@
 
       const I18N = {
         zh: {
-          pageTitle: 'SryImNoob — 个人网站与博客',
+          pageTitle: '菜菜子之歌',
+          brandName: '菜菜子之歌',
           navHome: '首页',
           navBlog: '博客',
-          heroTitle: '你好，我是 SryImNoob',
-          heroSubtitle: '关注编程语言、形式化验证、显式状态机与并发编排、以及极简嵌入式运行时。这里收录我的双语架构笔记、开源项目与交互式沙盒。',
+          heroTitle: '你好，我是菜菜子',
+          heroSubtitle: '在山的那边海的那边',
           secWriting: '最新架构笔记',
           allPostsCta: '查看全部文章 →',
           featuredSeries: '跨项目架构笔记',
@@ -213,39 +214,40 @@
           skillInteractive: '交互式可视化',
           secContact: '联系方式与订阅',
           blogLinkText: '博客 · /blog',
-          footerCopy: '© 2026 SryImNoob · 托管于 GitHub Pages',
+          footerCopy: '© 2026 菜菜子 · 托管于 GitHub Pages',
           footerLangNote: '右上角语言设置将在全站自动同步'
         },
         en: {
-          pageTitle: 'SryImNoob — Personal Site & Blog',
+          pageTitle: 'Song of Caicaizi',
+          brandName: 'Song of Caicaizi',
           navHome: 'Home',
           navBlog: 'Blog',
-          heroTitle: "Hi, I'm SryImNoob",
-          heroSubtitle: 'Interested in programming languages, formal verification, explicit-state machines, concurrent orchestration, and ultra-minimal embedded runtimes. Bilingual architecture essays, open-source tools, and interactive sandboxes.',
-          secWriting: 'Latest Architecture Notes',
-          allPostsCta: 'All Posts →',
+          heroTitle: "Hey there! I'm Caicaizi ✨",
+          heroSubtitle: 'Somewhere beyond the mountains and across the sea — chasing shiny rabbit holes, connecting wild dots, and building weirdly joyful things along the way.',
+          secWriting: 'Fresh From the Notebook',
+          allPostsCta: 'Browse All Posts →',
           featuredSeries: 'Cross-Project Architecture',
           featuredPostTitle: 'From 1.3 KB E-Ink Sandboxes to CALM Orchestration: A Cross-Scale Map for AFSM, Vouch, and the dessen Pattern',
           featuredPostSummary: 'Tiny 1.3 KB embedded RISC-V sandboxes on one end, FSM / Statechart / Petri Net / BSP / CALM orchestration on the other — seemingly opposite scales solving the exact same problem. A unified positioning map grounded in AFSM v0.5 and Vouch S1/K1.',
-          secProjects: 'Projects & Live Experiments',
+          secProjects: 'Things I Built & Playgrounds',
           afsmDesc: 'Explicit-state functional state machines & circuit compiler stack: static causality analysis, BFS model checking, atomic WAL, Outbox effects, chaos DST, GGPO rollback, Epoch-Barrier snapshots, and zero-UB C99/Rust/Wasm backends.',
           vouchDesc: 'A lightweight Contract-first language for verified business cores: bodyless ambiguity probing, semantic diffing, versioned human decisions, a tiny independent VCL proof kernel, and Witness runtime checking.',
-          repoCta: 'View Repository →',
-          tagInteractive: 'Live Demo',
+          repoCta: 'Explore Repo →',
+          tagInteractive: 'Play Live',
           gearcraftDesc: '2D gear & mechanical transmission sandbox featuring precision gear meshing, 2-layer coaxial gearboxes, open/crossed belts, crank-slider pistons, and musical brass chimes.',
-          gearcraftCta: 'Launch Sandbox →',
-          moreReposName: 'More Open-Source Repos',
-          moreReposDesc: 'Explore Rust systems experiments, e-ink firmware tooling, ray tracing, and other ongoing builds.',
-          moreReposCta: 'Visit GitHub Profile →',
-          secSkills: 'Focus Areas & Stack',
+          gearcraftCta: 'Jump Into Sandbox →',
+          moreReposName: 'More Open-Source Adventures',
+          moreReposDesc: 'Rust systems experiments, e-ink firmware tinkering, ray tracing, and whatever spark caught my eye this week.',
+          moreReposCta: 'Say Hi on GitHub →',
+          secSkills: 'Curiosities & Craft',
           skillPl: 'PL & Formal Verification',
           skillConcurrency: 'State Machines & Orchestration',
           skillSystems: 'Systems & Tiny Runtimes',
-          skillInteractive: 'Interactive Visualizations',
-          secContact: 'Links & Feeds',
+          skillInteractive: 'Interactive Playgrounds',
+          secContact: 'Find Me & Subscribe',
           blogLinkText: 'Blog · /blog',
-          footerCopy: '© 2026 SryImNoob · Hosted on GitHub Pages',
-          footerLangNote: 'Language preference syncs site-wide'
+          footerCopy: '© 2026 Caicaizi · Hosted on GitHub Pages',
+          footerLangNote: 'Flip the language toggle anytime — the whole site follows along ✨'
         }
       };
 

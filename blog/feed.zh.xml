@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>SryImNoob 博客（中文）</title>
+    <title>菜菜子之歌 · 博客（中文）</title>
     <link>https://sryimnoob.com/blog/</link>
     <atom:link href="https://sryimnoob.com/blog/feed.zh.xml" rel="self" type="application/rss+xml" />
-    <description>系统架构、形式化验证、状态机与并发编排、嵌入式微沙箱。</description>
+    <description>一条大河波浪宽，风吹稻花香两岸。</description>
     <language>zh-CN</language>
     <item>
       <title>从 1.3 KB 墨水屏沙箱到 CALM 分布式编排：AFSM、Vouch 与 dessen 范式的跨尺度架构思考</title>

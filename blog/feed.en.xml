@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>SryImNoob Blog (English)</title>
+    <title>Song of Caicaizi · Blog (English)</title>
     <link>https://sryimnoob.com/blog/</link>
     <atom:link href="https://sryimnoob.com/blog/feed.en.xml" rel="self" type="application/rss+xml" />
-    <description>Systems architecture, formal verification, state machines, concurrent orchestration, and tiny embedded sandboxes.</description>
+    <description>A wide river rolling with bright waves, a warm breeze drifting across golden fields — Caicaizi&#x27;s bilingual notebook.</description>
     <language>en</language>
     <item>
       <title>From 1.3 KB E-Ink Sandboxes to CALM Orchestration: A Cross-Scale Architecture Map for AFSM, Vouch, and the dessen Pattern</title>
