@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>为什么给墨水屏造一个新电子书格式？拆解 InkBook（.ikb / .ikc）的二进制设计 — 菜菜子之歌</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b45309'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fef3c7'/%3E%3C/svg%3E" />
+  <meta name="description" content="为 ESP32-S3 / ESP32-S31 墨水屏阅读器设计的纯 C11 零依赖电子书格式 InkBook（.ikb 整书 + .ikc 单章）：同构嵌套与零转码互转、开章零读图、I4 灰度正交压缩、四级按需 CRC-32 与 GF(2) 合并、512 B 栈帧约束、TEXT_VERBATIM 等长进度映射与 FatFS 掉电原子落盘。" />
+  <link rel="canonical" href="https://sryimnoob.com/blog/posts/why-i-designed-inkbook/zh/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://sryimnoob.com/blog/posts/why-i-designed-inkbook/zh/" />
+  <link rel="alternate" hreflang="en" href="https://sryimnoob.com/blog/posts/why-i-designed-inkbook/en/" />
+  <link rel="alternate" hreflang="x-default" href="https://sryimnoob.com/blog/posts/why-i-designed-inkbook/" />
+  <script src="../../../../site-theme.js"></script>
+  <script src="../../../../site-i18n.js"></script>
+  <link rel="stylesheet" href="../../../../assets/site.css" />
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a href="../../../../" class="brand">
+          <span class="brand-mark">♪</span>
+          <span data-i18n="brandName">菜菜子之歌</span>
+        </a>
+        <div class="nav-links">
+          <a href="../../../../" class="nav-link" data-i18n="navHome">首页</a>
+          <a href="../../../../blog/" class="nav-link active" data-i18n="navBlog">博客</a>
+          <a href="../../../../gearcraft/" class="nav-link">GearCraft</a>
+        </div>
+      </div>
+      <div class="top-controls">
+        <button id="btnTheme" class="ctrl-btn" title="Toggle Theme / 切换主题" aria-label="Toggle Theme">
+          <span id="themeIcon">☀</span>
+        </button>
+        <button id="btnLang" class="ctrl-btn" data-alt-url="../en/" title="Switch Language / 切换中英文" aria-label="Switch Language">
+          <span id="langOptEn" class="lang-pill">EN</span>
+          <span class="lang-sep">/</span>
+          <span id="langOptZh" class="lang-pill active">中</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-wide">
+    <a class="article-back" href="../../../">← 返回博客列表</a>
+    <div class="article-layout">
+      <article>
+        <header class="article-header">
+          <div class="article-kicker"><time datetime="2026-12-30">2026-12-30</time> <span>·</span> 约 12 分钟阅读 <span>·</span> 墨水屏与极简格式</div>
+          <h1>为什么给墨水屏造一个新电子书格式？拆解 InkBook（.ikb / .ikc）的二进制设计</h1>
+          <p class="article-subtitle">当阅读器跑在只有几百 KB SRAM、慢速 SD 卡和 16 阶灰阶墨水屏的 MCU 上时，EPUB 太重、TXT 太糙。这篇笔记拆解纯 C11 零依赖格式 InkBook v1.0 背后的七个核心工程决策。</p>
+          <div class="article-meta-bar">
+            <div class="post-tags"><span class="tag-chip">InkBook</span><span class="tag-chip">Binary Format</span><span class="tag-chip">Embedded</span><span class="tag-chip">C11</span><span class="tag-chip">E-Ink</span></div>
+            <a class="lang-switch-banner" id="articleAltLink" href="../en/">Read in English →</a>
+          </div>
+        </header>
+
+        <details class="toc-mobile"><summary>目录</summary><ul class="toc-list"><li class="toc-item-h2"><a href="#一-最核心的一刀-ikb-与-ikc-同构嵌套-零转码互转">一、最核心的一刀：.ikb 与 .ikc 同构嵌套，零转码互转</a></li><li class="toc-item-h2"><a href="#二-开章零读图-e-ink-原生灰度图像正交编码">二、开章零读图 + E-Ink 原生灰度图像正交编码</a></li><li class="toc-item-h2"><a href="#三-四级按需-crc-32-与纯-c-ikbcrc32combine">三、四级按需 CRC-32 与纯 C ikbcrc32combine()</a></li><li class="toc-item-h2"><a href="#四-给-mcu-写的库-512-b-栈帧门禁与零隐藏分配">四、给 MCU 写的库：&lt; 512 B 栈帧门禁与零隐藏分配</a></li><li class="toc-item-h2"><a href="#五-躲开在线同步的大坑-textverbatim-等长偏移模型">五、躲开在线同步的大坑：TEXTVERBATIM 等长偏移模型</a></li><li class="toc-item-h2"><a href="#六-面向掉电与演进的现实主义-fatfs-原子发布-compat-incompat-标志">六、面向掉电与演进的现实主义：FatFS 原子发布 &amp; Compat/Incompat 标志</a></li><li class="toc-item-h2"><a href="#七-克制的-非目标-与五仓生态中的位置">七、克制的“非目标”与五仓生态中的位置</a></li></ul></details>
+
+        <div class="prose">
+<p>如果你在 macOS 或手机上做电子书阅读器，EPUB 几乎是默认答案——解压 ZIP、解析 XHTML/CSS、丢给系统文字排版和图片解码库，几毫秒搞定。</p>
+
+<p>但一旦把场景换到<strong>资源受限的墨水屏 MCU</strong>（比如 ESP32-S3 / ESP32-S31 + SD 卡 FatFS + 16 阶灰阶 E-Ink 面板），EPUB 立刻暴露出一连串让人抓狂的现实痛点：</p>
+
+<ol><li><strong>解析链太重</strong>：每次开章都要扫 ZIP Central Directory、流式解 DEFLATE、跑 XHTML 词法清洗，再把标题、引用、代码块、脚注和插图重新拼回内存。</li><li><strong>彩色图片现场解码吃爆内存与延迟</strong>：哪怕排版阶段只是想知道一张插图的宽高，也得打开图片文件、软件跑 JPEG IDCT 或 PNG inflate、缩放再转灰度——动辄几百毫秒卡顿和数 MB PSRAM 峰值。</li><li><strong>纯 TXT 又太糙</strong>：单次顺序读确实秒开，但标题层级、引用、代码块、脚注、行内小图和插图全丢光了。</li><li><strong>“在线按章流式缓存”与“本地整书归档”天然割裂</strong>：在线阅读客户端需要按章下载、断点续传、边读边下（允许缺章）；本地传书与归档需要单文件整书容器。如果两头各用一套格式，合并与拆章就得反复转码。</li></ol>
+
+<p><a href="https://github.com/PseudoPower/inkbook" target="_blank" rel="noopener noreferrer"><strong>InkBook (<code>PseudoPower/inkbook</code>)</strong></a> 就是为了解决这一组具体矛盾而冻结的 v1.0 二进制格式标准与纯 C11 零依赖库（<code>libikb</code>）。这篇笔记不照抄字段手册，而是把整个格式里最关键的 <strong>7 个工程决策</strong> 拆开讲透。</p>
+
+<hr />
+
+<h2 id="一-最核心的一刀-ikb-与-ikc-同构嵌套-零转码互转">一、最核心的一刀：<code>.ikb</code> 与 <code>.ikc</code> 同构嵌套，零转码互转<a class="heading-anchor" href="#一-最核心的一刀-ikb-与-ikc-同构嵌套-零转码互转" aria-label="Anchor">#</a></h2>
+
+<p>InkBook 最有辨识度的设计是<strong>双后缀同构模型</strong>：</p>
+
+<ul><li><strong><code>.ikc</code>（魔数 <code>IKC1</code>）</strong>：自包含的单章原子块。<strong>块内所有偏移（结构表、字符串池、正文、图片 Blob）都严格相对于本块起点 <code>0</code></strong>，且规范刻意<strong>禁止跨章共享图片池</strong>。</li><li><strong><code>.ikb</code>（魔数 <code>IKB1</code>）</strong>：整书容器。头部之后放元数据（二进制 TLV）、封面、多级目录（TOC）和定长 32 B/条的 Chapter Index，紧接着<strong>按 4 字节对齐逐字节原样嵌入若干 <code>IKC1</code> 块</strong>。</li></ul>
+
+<p>这个决定立刻换来三个巨大的工程红利：</p>
+
+<ol><li><strong>零转码合并与拆章</strong>：把多份 <code>.ikc</code> 合并成 <code>.ikb</code>（或把 <code>.ikb</code> 拆回 <code>.ikc</code>），只需要 <strong>4 KiB 恒定拷贝缓冲 + <code>N × 32 B</code> 索引缓冲</strong>（500 章索引仅 16 KiB）——<strong>零正文解压、零图片重编、零内部偏移改写、零章内 CRC 重算</strong>。</li><li><strong>读写路径完全统一</strong>：从整书打开某章（<code>ikb_open_chapter</code>）返回的 <code>ikc_reader_t</code> 切片句柄，与直接打开独立 <code>.ikc</code> 文件得到的句柄<strong>完全一致</strong>。上层排版引擎（<a href="https://github.com/PseudoPower/ibreader" target="_blank" rel="noopener noreferrer"><code>ibreader</code></a>）根本不关心这一章来自本地整书还是在线缓存目录。</li><li><strong>原生支持缺章与缺图占位</strong>：在线阅读器缓存了一半的书也能直接归档成合法 <code>.ikb</code>——未下载章节在 Chapter Index 中写入 <code>offset = 0, size = 0</code> 的缺章占位并置 <code>HAS_MISSING_CHAPTERS</code>；写出时源图暂不可得的插图可标记 <code>SOURCE_MISSING</code> 与 <code>HAS_MISSING_IMAGES</code>，等网络补齐后原位重生成 <code>.ikc</code> 原子替换即可。</li></ol>
+
+<figure class="diagram">
+<svg viewBox="0 0 760 340" role="img" aria-label="InkBook IKB1 整书容器与 IKC1 单章原子块物理布局及四级 CRC">
+  <defs>
+    <marker id="arrow-ikb-zh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+
+  <!-- Left: IKB1 Container -->
+  <rect x="14" y="14" width="318" height="312" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+  <text x="30" y="38" fill="var(--accent)" font-size="13.5" font-weight="700">.ikb 整书容器（IKB1）</text>
+
+  <rect x="28" y="50" width="290" height="36" rx="6" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.2" />
+  <text x="40" y="67" fill="var(--text)" font-size="11.5" font-weight="700">0x00 · IKB1 Header（96 B 固定）</text>
+  <text x="40" y="81" fill="var(--muted)" font-size="10.2">L1: header_crc32 覆盖前 92 B · 先验头再分配</text>
+
+  <rect x="28" y="94" width="290" height="44" rx="6" fill="var(--info-bg)" stroke="var(--info-border)" stroke-width="1.1" />
+  <text x="40" y="112" fill="var(--text)" font-size="11.5" font-weight="700">Metadata (TLV) · Cover (16B+图) · TOC</text>
+  <text x="40" y="129" fill="var(--muted)" font-size="10.2">L2: 各自独立 CRC-32 · 书架只读 Meta+Cover</text>
+
+  <rect x="28" y="146" width="290" height="38" rx="6" fill="var(--info-bg)" stroke="var(--info-border)" stroke-width="1.1" />
+  <text x="40" y="164" fill="var(--text)" font-size="11.5" font-weight="700">Chapter Index（N × 32 B）</text>
+  <text x="40" y="178" fill="var(--muted)" font-size="10.2">L2: index_crc32 · 镜像章头字段 · 支持缺章占位</text>
+
+  <rect x="28" y="194" width="290" height="44" rx="6" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.5" />
+  <text x="40" y="213" fill="var(--text)" font-size="11.5" font-weight="700">Embedded IKC1 #0（4B 对齐，原样嵌入）</text>
+  <text x="40" y="229" fill="var(--muted)" font-size="10.2">与独立 .ikc 逐字节等价 · 零转码切片打开</text>
+
+  <rect x="28" y="246" width="290" height="30" rx="6" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.1" stroke-dasharray="4 3" />
+  <text x="40" y="265" fill="var(--muted)" font-size="11">Chapter #1：缺章占位（offset=0, size=0）</text>
+
+  <rect x="28" y="284" width="290" height="30" rx="6" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.2" />
+  <text x="40" y="303" fill="var(--text)" font-size="11">Embedded IKC1 #2 … （严格偏移递增）</text>
+
+  <!-- Connector Arrow -->
+  <path d="M 318 216 C 350 216, 355 150, 390 150" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-ikb-zh)" />
+  <text x="355" y="138" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="700">相对 0</text>
+  <text x="355" y="152" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="700">自包含</text>
+
+  <!-- Right: IKC1 Atomic Chapter -->
+  <rect x="396" y="14" width="350" height="312" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+  <text x="412" y="38" fill="var(--accent)" font-size="13.5" font-weight="700">.ikc 单章原子块（IKC1）· 开章零读图</text>
+
+  <rect x="410" y="50" width="322" height="38" rx="6" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.2" />
+  <text x="422" y="67" fill="var(--text)" font-size="11.5" font-weight="700">0x00 · IKC1 Header（64 B 固定）</text>
+  <text x="422" y="82" fill="var(--muted)" font-size="10.2">L1: header_crc32 (56 B) · meta_text_size 分界线</text>
+
+  <!-- Front Half -->
+  <rect x="410" y="96" width="322" height="114" rx="8" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.4" />
+  <text x="422" y="114" fill="var(--tip-border)" font-size="11.5" font-weight="700">前半段 [0x40 .. meta_text_size) · 开章一次读完</text>
+  <rect x="422" y="122" width="298" height="24" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+  <text x="430" y="138" fill="var(--text)" font-size="10.5">Spans[] (12B) · Footnotes[] (12B) · Images[] (40B 含宽高)</text>
+  <rect x="422" y="151" width="298" height="24" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+  <text x="430" y="167" fill="var(--text)" font-size="10.5">StringPool (脚注 / alt 文本) + UTF-8 Text (RAW / LZ4_RAW)</text>
+  <text x="422" y="198" fill="var(--muted)" font-size="10.2">L3: meta_text_crc32 覆盖整段 · 排版所需信息 100% 齐备</text>
+
+  <!-- Back Half -->
+  <rect x="410" y="218" width="322" height="96" rx="8" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="5 3" />
+  <text x="422" y="236" fill="var(--text)" font-size="11.5" font-weight="700">后半段 [meta_text_size .. total_size) · 按页懒加载</text>
+  <rect x="422" y="246" width="144" height="32" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+  <text x="430" y="260" fill="var(--text)" font-size="10.5">Image Blob #0</text>
+  <text x="430" y="273" fill="var(--muted)" font-size="9.5">I4 / I1 / JPEG · L4 CRC</text>
+  <rect x="574" y="246" width="146" height="32" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+  <text x="582" y="260" fill="var(--text)" font-size="10.5">Image Blob #1 …</text>
+  <text x="582" y="273" fill="var(--muted)" font-size="9.5">坏图仅退化为 alt 框</text>
+  <text x="422" y="302" fill="var(--muted)" font-size="10.2">翻到含图页才读对应 Blob；单图损坏不拖垮全章</text>
+</svg>
+<figcaption>图 1：IKB1 整书容器与 IKC1 单章原子块的同构物理布局，以及四级按需 CRC-32 边界。</figcaption>
+</figure>
+
+<hr />
+
+<h2 id="二-开章零读图-e-ink-原生灰度图像正交编码">二、开章零读图 + E-Ink 原生灰度图像正交编码<a class="heading-anchor" href="#二-开章零读图-e-ink-原生灰度图像正交编码" aria-label="Anchor">#</a></h2>
+
+<p>在阅读器里，“翻进新的一章有多快”几乎决定了全部体感。InkBook 在 <code>IKC1</code> 中用 <code>meta_text_size</code> 把一章切成了泾渭分明的两半：</p>
+
+<ul><li><strong>前半段 <code>[0x00 .. meta_text_size)</code></strong>：64 B Header + 三张定长小端结构表（<code>Spans[]</code> 12 B、<code>Footnotes[]</code> 12 B、<code>Images[]</code> 40 B）+ <code>StringPool</code> + 正文 <code>Text</code>。</li><li><strong>后半段 <code>[meta_text_size .. total_size)</code></strong>：按 <code>Images[]</code> 下标紧排、4 字节对齐的图像 Blob。</li></ul>
+
+<p>关键在于：<strong>每张图的编码宽高 <code>enc_w / enc_h</code>、原图宽高 <code>orig_w / orig_h</code>、像素格式、压缩算法、Blob 偏移与独立 <code>data_crc32</code> 全部前置在 <code>Images[]</code> 里</strong>。开章时只需调用一次 <code>ikc_load_meta_and_text()</code>，读取并校验前半段即可完成整章排版与分页——<strong>完全不碰磁盘上的任何一张图片</strong>。只有真正翻到含图页时，才按需懒加载那一张图的 Blob。</p>
+
+<p>在图像编码上，InkBook 把 <strong>像素格式（<code>pixel_fmt</code>）</strong> 和 <strong>压缩算法（<code>codec</code>）</strong> 正交解耦：</p>
+
+<div class="table-wrap"><table><thead><tr><th><code>pixel_fmt</code></th><th>位深</th><th>行字节 <code>stride</code></th><th>典型场景</th></tr></thead><tbody><tr><td><code>IKB_PIX_I1</code></td><td>1 bpp</td><td><code>(w + 7) / 8</code></td><td>黑白线稿、公式、DU/A2 快刷</td></tr><tr><td><code>IKB_PIX_I2</code></td><td>2 bpp</td><td><code>(w + 3) / 4</code></td><td>4 阶简图、极小体积</td></tr><tr><td><strong><code>IKB_PIX_I4</code></strong></td><td><strong>4 bpp（默认推荐）</strong></td><td><code>(w + 1) / 2</code></td><td>精准对应主流 E-Ink 面板 <strong>GC16 16 阶灰阶</strong>，体积比 L8 直接减半</td></tr><tr><td><code>IKB_PIX_L8</code></td><td>8 bpp</td><td><code>w</code></td><td>交给固件按具体面板 LUT 定制抖动</td></tr><tr><td><code>IKB_PIX_JPEG</code> / <code>PNG</code></td><td>直通（<code>RAW</code>）</td><td><code>0</code></td><td>MCU 在线包不转码直落盘，写时从 SOF/IHDR 探测宽高，首次显示该页时经宿主注入解码器解码</td></tr></tbody></table></div>
+
+<p>原生像素格式可以正交搭配三种压缩方式（写端比较 <code>min(LZ4_RAW, PACKBITS, RAW)</code> 取最小，绝不膨胀）：</p>
+
+<ul><li><strong><code>RAW</code>（0）</strong>：直接拷贝，零 CPU 开销；</li><li><strong><code>PACKBITS</code>（1）</strong>：约 20 行 C11 的无状态字节 RLE，强制<strong>按行独立编码</strong>，解码工作内存 <strong>0 字节</strong>，适合极小 RAM MCU 逐行流式解码；</li><li><strong><code>LZ4_RAW</code>（2）</strong>：纯 C11 自研标准 LZ4 Raw Block（遵守块尾 5 字节字面量规则，单测直接与官方 <code>liblz4</code> 交叉互操作），<strong>解码工作内存 0 字节</strong>，同时服务于 PC 端正文压缩与原生灰阶图压缩。</li></ul>
+
+<aside class="callout callout-tip"><div class="callout-title"><span>✦</span><span>一个很容易踩的墨水屏坑：为什么默认<strong>不在编码端做抖动</strong>？</span></div><p>很多人会直觉地在 <code>epub2ikb</code> 转书时给每张图做 Floyd-Steinberg 抖动。但如果你在 PC 端按 640 px 做好了抖动，到了设备端正文区实际只有 612 px 宽需要缩放时，<strong>对已抖动的图直接缩放会产生灾难性的摩尔纹</strong>。 因此 InkBook 规范明确约定：默认 <code>--dither none</code> 按最近 16 阶灰度量化成 <code>I4</code>；只有在编码尺寸恰好等于目标绘制尺寸时才允许置位 <code>DITHERED</code>。即便读端真的需要对 <code>DITHERED</code> 图缩放，也会先用整数 box 面积平均把原抖动“揉回” <code>L8</code>，再按目标帧缓冲重新做 4×4 Bayer 有序抖动。</p></aside>
+
+<hr />
+
+<h2 id="三-四级按需-crc-32-与纯-c-ikbcrc32combine">三、四级按需 CRC-32 与纯 C <code>ikb_crc32_combine()</code><a class="heading-anchor" href="#三-四级按需-crc-32-与纯-c-ikbcrc32combine" aria-label="Anchor">#</a></h2>
+
+<p>在慢速 SD 卡上，打开一本几十 MB 的图文书如果先做全盘校验，用户体验直接崩掉；可如果完全不做校验，SD 卡掉电或坏块产生的畸形长度字段又会瞬间把 MCU 打成 OOM 或越界崩盘。</p>
+
+<p>InkBook 用<strong>四级按需 CRC-32</strong>解决了这个两难：</p>
+
+<ol><li><strong>Level 1（文件头）</strong>：<code>IKB1.header_crc32</code>（覆盖前 92 B）/ <code>IKC1.header_crc32</code>（覆盖前 56 B）。<strong>强制先验头再分配任何内存</strong>。</li><li><strong>Level 2（书级元区）</strong>：<code>meta_crc32</code>、<code>cover_crc32</code>、<code>toc_crc32</code>、<code>index_crc32</code> 各自独立——进书架只验 Meta + Cover，看目录只验 TOC + Index。</li><li><strong>Level 3（开章零读图）</strong>：<code>IKC1.meta_text_crc32</code> 覆盖 <code>[0x40 .. meta_text_size)</code>，一次顺序读同时保护三张结构表、串池与正文。</li><li><strong>Level 4（单图懒校验）</strong>：<code>Images[i].data_crc32</code> 翻到哪页验哪张。<strong>单张图坏了只把该图退化成 <code>alt</code> 占位框，不拖垮整章文字和其他插图。</strong></li></ol>
+
+<p>实现上还有两个让我很得意的小洁癖：</p>
+
+<ul><li><strong>64 字节 ROM 实现 CRC-32</strong>：不依赖 <code>zlib</code>，也不用传统 1 KiB 的 256 项查表，而用 <strong>16 项 nibble 查表（仅 64 B 静态常量表）</strong> 算标准 IEEE 802.3 CRC-32。</li><li><strong>纯 C 的 <code>ikb_crc32_combine()</code>（GF(2) 矩阵合并）</strong>：流式写 <code>.ikc</code> 时，正文和图片还没写完前，<code>Images[]</code> 表里的 <code>data_offset / data_size / data_crc32</code> 还不知道，必须等图片全部流式写完后再回填前半段结构表。有了 GF(2) 矩阵平方实现的 <code>ikb_crc32_combine(crc_tables, crc_text, text_len)</code>，写端<strong>不需要把磁盘上的正文再读回来重算 <code>meta_text_crc32</code></strong>——哪怕目标 <code>ikb_io_t</code> 压根不提供 <code>read_at</code>，也能纯流式写出合法的 <code>.ikc</code>！</li></ul>
+
+<hr />
+
+<h2 id="四-给-mcu-写的库-512-b-栈帧门禁与零隐藏分配">四、给 MCU 写的库：<code>&lt; 512 B</code> 栈帧门禁与零隐藏分配<a class="heading-anchor" href="#四-给-mcu-写的库-512-b-栈帧门禁与零隐藏分配" aria-label="Anchor">#</a></h2>
+
+<p>很多号称“嵌入式可用”的 C 库，一进真实 MCU 任务（FreeRTOS task 栈常常只有 4–8 KiB）就因为某个函数里顺手开了个 <code>uint8_t buf[4096]</code> 爆栈。</p>
+
+<p><code>libikb</code> 把纪律直接写进编译选项与接口契约：</p>
+
+<ul><li><strong>硬性编译门禁</strong>：桌面构建默认对 <code>libs/ikb/src</code> 开启 <code>-std=c11 -Wall -Wextra -Werror -Wpedantic -Wshadow</code> 和 <strong><code>-Wframe-larger-than=512</code></strong>——任意核心函数栈帧超 512 字节直接编译失败。</li><li><strong>零外部依赖、零主机假设</strong>：核心只引 <code>&lt;stdint.h&gt;</code>、<code>&lt;stddef.h&gt;</code>、<code>&lt;stdbool.h&gt;</code>、<code>&lt;string.h&gt;</code>；所有多字节整数字段显式按字节小端移位解码，<strong>绝不对磁盘缓冲区做结构体指针强转</strong>（告别未对齐访问 UB 和字节序陷阱）；所有区段边界与乘法（如 <code>span_count * 12</code>、<code>stride * enc_h</code>）全部做 64-bit 防溢出检查。</li><li><strong>零堆流式扫描</strong>：<code>ikb_scan_index()</code> 与 <code>ikb_verify_index()</code> 用 256 B 栈上块单遍流式扫完整个 Chapter Index（验证 CRC、缺章约束与偏移严格递增），<strong>0 堆内存、栈 &lt; 512 B</strong>；连 <code>ikb_read_meta()</code> 和 <code>ikb_read_toc()</code> 在 <code>scratch_alloc == NULL</code> 时都支持零堆两遍流式回调！</li><li><strong>无状态随机 IO 与显式安全预算</strong>：<code>ikb_io_t</code> 只暴露 <code>read_at(offset, buf, n)</code> / <code>write_at</code> / <code>get_size</code> / <code>sync</code>，不持文件游标，多个切片句柄安全共享；所有内存经调用方注入的 <code>ikb_alloc_t</code>（方便把正文和图片定向放到 PSRAM）并受 <code>ikb_limits_t</code> 软上限保护，防范畸形文件打爆内存。</li></ul>
+
+<hr />
+
+<h2 id="五-躲开在线同步的大坑-textverbatim-等长偏移模型">五、躲开在线同步的大坑：<code>TEXT_VERBATIM</code> 等长偏移模型<a class="heading-anchor" href="#五-躲开在线同步的大坑-textverbatim-等长偏移模型" aria-label="Anchor">#</a></h2>
+
+<p>做过在线阅读客户端（比如同步云端阅读进度、划线和想法）的同学一定踩过这个深坑：云端通常用<strong>源文本流的 UTF-16 码元偏移</strong>记阅读进度，一旦你在本地把 <code>\r\n</code> 删成 <code>\n</code>、折叠了多余空行、为了给插图独段插了额外 <code>\n</code> 或剥离了零宽字符，本地位置和云端进度立刻永久错位。</p>
+
+<p>InkBook 专门在 <code>IKC1.flags</code> 中设计了 <strong><code>TEXT_VERBATIM</code>（bit4）</strong> 来从根源解决它：</p>
+
+<ol><li><strong>控制字符只做等长替换，绝不删除</strong>：<code>\r\n</code> 中的 <code>\r</code> 替换为 <code>U+200B</code>，孤立 <code>\r</code> 替换为 <code>\n</code>，代码块外的 <code>\t</code> 替换为空格，其余非法控制字符等长替换为 <code>U+200B</code>——UTF-16 长度一分不差。</li><li><strong>保留源段落分隔但零高度渲染</strong>：<code>\n\n</code> 原样留在 <code>Text</code> 里占位，但在 <code>TEXT_VERBATIM</code> 模式下读端把空段落（含仅剩 <code>U+200B</code> 的段）按<strong>零高度</strong>排版，既不破坏偏移，也不多出奇怪空行。</li><li><strong>块级插图不强插换行</strong>：普通模式下块级图 <code>U+FFFC</code> 必须独段；但在 <code>TEXT_VERBATIM</code> 下允许 <code>U+FFFC</code> 留在段落中间，由排版器就地视觉拆分，不为了排版污染偏移。</li><li><strong>精确可逆公式</strong>：由于除每张图插入 1 个 <code>U+FFFC</code>（UTF-16 占 1 码元）外其余映射全部等长，任意本地 UTF-8 偏移 <code>p</code> 到外部无图 UTF-16 进度的换算精确成立：</li></ol>
+
+<pre><code class="language-text">ext_utf16(p) = utf16(p) - count(i where Images[i].text_offset &lt; p)</code></pre>
+
+<hr />
+
+<h2 id="六-面向掉电与演进的现实主义-fatfs-原子发布-compat-incompat-标志">六、面向掉电与演进的现实主义：FatFS 原子发布 &amp; Compat/Incompat 标志<a class="heading-anchor" href="#六-面向掉电与演进的现实主义-fatfs-原子发布-compat-incompat-标志" aria-label="Anchor">#</a></h2>
+
+<p>真正跑在带电池的 SD 卡阅读器上，文件格式规范绝不能假装“写文件不会中途断电”，也不能假装“v1 永远不会演进”：</p>
+
+<ul><li><strong>针对 FatFS 的双文件原子替换</strong>：在 POSIX 上写 <code>&lt;name&gt;.tmp</code> + <code>fsync</code> + <code>rename</code> 就能原子覆盖；但嵌入式 <strong>FatFS 的 <code>f_rename</code> 在目标已存在时会直接失败</strong>！因此规范 §6.3 定死了 <code>.tmp</code> + <code>.bak</code> 四步发布协议（写 <code>.tmp</code> 刷盘 → 旧文件改名 <code>.bak</code> → <code>.tmp</code> 改名正式名 → 删除 <code>.bak</code>）与开机恢复规则，并严格规定<strong>只扫描 <code>*.ikb</code> / <code>*.ikc</code> 及其 <code>.tmp</code>/<code>.bak</code></strong>，绝不误伤宿主其他模块有意保留的 <code>.bak</code> 备份。</li><li><strong>Compat / Incompat 标志位切分</strong>：借鉴 ext4 / Git 的经验，<code>IKB1</code> 和 <code>IKC1</code> 的 <code>flags</code> 低 8 位（<code>bit 0..7</code>）为 <strong>compat 位</strong>（旧读端不认识直接忽略），高 8 位（<code>bit 8..15</code>）为 <strong>incompat 位</strong>（旧读端看到未知置位必须 fail-closed 返回 <code>IKB_ERR_UNSUPPORTED</code>）。Span <code>kind</code> 和 Metadata TLV <code>tag</code> 同样支持未知安全跳过与私有扩展区。</li><li><strong>逐字节确定性（Reproducible Output）</strong>：所有对齐填充字节必须清 <code>0x00</code>；默认不写入 <code>CREATED_AT</code> 时间戳（仅当设置 <code>SOURCE_DATE_EPOCH</code> 或显式传 <code>--timestamp</code> 时写入）。同一输入跑两次 <code>epub2ikb</code> 或 <code>txt2ikb</code>，SHA-256 逐字节一致——CI 回归与跨端比对极度省心。</li></ul>
+
+<hr />
+
+<h2 id="七-克制的-非目标-与五仓生态中的位置">七、克制的“非目标”与五仓生态中的位置<a class="heading-anchor" href="#七-克制的-非目标-与五仓生态中的位置" aria-label="Anchor">#</a></h2>
+
+<p>一个二进制格式能长寿，往往不是靠“什么都塞进去”，而是靠<strong>明确什么坚决不放进来</strong>。InkBook v1 写死了五条“非目标”：</p>
+
+<aside class="callout callout-warning"><div class="callout-title"><span>⚠️</span><span>InkBook 坚决不放进格式里的五样东西</span></div><ol><li><strong>不嵌字体文件</strong>：格式只描述语义与内容，不绑定任何字体与字号；</li><li><strong>不把整页预渲染位图当主格式</strong>：用户随时会调字号、换边距；</li><li><strong>不把分页/排版缓存写回 <code>.ikb</code>/<code>.ikc</code></strong>：保持书文件不可变与设备无关，易失分页缓存由宿主单放缓存目录；</li><li><strong>不做跨章共享图片池</strong>：换取 <code>.ikc</code> 100% 自包含与 <code>.ikc ↔ .ikb</code> 零转码互转的极简优雅；</li><li><strong>不内建 DRM / 加密</strong>：加解密与在线协议由上层处理，展开后才是干净透明的 <code>.ikc</code> / <code>.ikb</code>。</li></ol></aside>
+
+<p>正是因为这份克制，整个墨水屏阅读器生态得以拆成职责极度干净的<strong>五仓单向依赖架构</strong>：</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 760 220" role="img" aria-label="InkBook 在五仓跨平台墨水屏生态中的位置">
+  <defs>
+    <marker id="arrow-eco-zh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+
+  <!-- Sources -->
+  <rect x="14" y="24" width="154" height="170" rx="10" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.3" />
+  <text x="91" y="48" text-anchor="middle" fill="var(--muted)" font-size="11.5" font-weight="700">上游内容源</text>
+  <rect x="28" y="62" width="126" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="91" y="82" text-anchor="middle" fill="var(--text)" font-size="11">txt2ikb / epub2ikb</text>
+  <rect x="28" y="104" width="126" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="91" y="124" text-anchor="middle" fill="var(--text)" font-size="11">libweread (.wrz→.ikc)</text>
+  <rect x="28" y="146" width="126" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="91" y="166" text-anchor="middle" fill="var(--text)" font-size="11">ikb-merge 零转码打包</text>
+
+  <line x1="168" y1="109" x2="196" y2="109" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-eco-zh)" />
+
+  <!-- inkbook core -->
+  <rect x="202" y="24" width="166" height="170" rx="10" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.8" />
+  <text x="285" y="52" text-anchor="middle" fill="var(--warn-border)" font-size="13.5" font-weight="700">inkbook (libikb)</text>
+  <text x="285" y="75" text-anchor="middle" fill="var(--text)" font-size="11.2">纯 C11 零外部依赖</text>
+  <text x="285" y="96" text-anchor="middle" fill="var(--muted)" font-size="10.8">.ikb (IKB1) + .ikc (IKC1)</text>
+  <text x="285" y="116" text-anchor="middle" fill="var(--muted)" font-size="10.8">CRC-32+combine · LZ4 · RLE</text>
+  <text x="285" y="136" text-anchor="middle" fill="var(--muted)" font-size="10.8">I1/I2/I4/L8 · 栈 &lt; 512 B</text>
+  <text x="285" y="172" text-anchor="middle" fill="var(--warn-border)" font-size="10.5" font-weight="700">不绑字体 · 不绑分辨率</text>
+
+  <line x1="368" y1="109" x2="396" y2="109" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-eco-zh)" />
+
+  <!-- ibreader -->
+  <rect x="402" y="24" width="164" height="170" rx="10" fill="var(--info-bg)" stroke="var(--info-border)" stroke-width="1.5" />
+  <text x="484" y="52" text-anchor="middle" fill="var(--info-border)" font-size="13.5" font-weight="700">ibreader</text>
+  <text x="484" y="75" text-anchor="middle" fill="var(--text)" font-size="11.2">排版 · 软光栅 · PAL · UI</text>
+  <text x="484" y="96" text-anchor="middle" fill="var(--muted)" font-size="10.8">零浮点 CJK 避头尾混排</text>
+  <text x="484" y="116" text-anchor="middle" fill="var(--muted)" font-size="10.8">I4/I1 软光栅 + 锚点重排</text>
+  <text x="484" y="136" text-anchor="middle" fill="var(--muted)" font-size="10.8">ibr_provider_t 插件 ABI</text>
+  <text x="484" y="172" text-anchor="middle" fill="var(--info-border)" font-size="10.5" font-weight="700">桌面与真机同源渲染</text>
+
+  <line x1="566" y1="109" x2="594" y2="109" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-eco-zh)" />
+
+  <!-- Targets -->
+  <rect x="600" y="24" width="146" height="170" rx="10" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.4" />
+  <text x="673" y="48" text-anchor="middle" fill="var(--tip-border)" font-size="11.5" font-weight="700">多端宿主</text>
+  <rect x="612" y="62" width="122" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="673" y="82" text-anchor="middle" fill="var(--text)" font-size="10.8">ESP32-S3 / S31 固件</text>
+  <rect x="612" y="104" width="122" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="673" y="124" text-anchor="middle" fill="var(--text)" font-size="10.8">树莓派 Linux E-Ink</text>
+  <rect x="612" y="146" width="122" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="673" y="166" text-anchor="middle" fill="var(--text)" font-size="10.8">macOS/Linux SDL2</text>
+</svg>
+<figcaption>图 2：inkbook 作为纯数据格式层，向上游统一本地与在线源，向下游支撑桌面仿真器、树莓派与 ESP32 墨水屏硬件的同源渲染。</figcaption>
+</figure>
+
+<p>写完整个格式规范和三轮评审（还配齐了 <code>fuzz_codec</code> / <code>fuzz_ikc</code> / <code>fuzz_ikb</code> 模糊测试与 ASan/UBSan），回头看最让我开心的事其实特别简单：<strong>一个足够克制、自包含、对边界诚实的二进制格式，会反过来把整个阅读器架构的复杂度砍掉一大半。</strong></p>
+
+<p>如果你也在折腾墨水屏阅读器、ESP32 固件或者喜欢看紧凑的 C11 二进制格式设计，欢迎去仓库逛逛：</p>
+
+<ul><li>格式核心与转换工具：<a href="https://github.com/PseudoPower/inkbook" target="_blank" rel="noopener noreferrer">PseudoPower/inkbook</a>（规范全文见 <code>docs/design.md</code>）</li><li>跨平台排版与软光栅阅读引擎：<a href="https://github.com/PseudoPower/ibreader" target="_blank" rel="noopener noreferrer">PseudoPower/ibreader</a></li></ul>
+        </div>
+      </article>
+      <aside class="toc-sidebar" aria-label="目录"><div class="toc-title">目录</div><ul class="toc-list"><li class="toc-item-h2"><a href="#一-最核心的一刀-ikb-与-ikc-同构嵌套-零转码互转">一、最核心的一刀：.ikb 与 .ikc 同构嵌套，零转码互转</a></li><li class="toc-item-h2"><a href="#二-开章零读图-e-ink-原生灰度图像正交编码">二、开章零读图 + E-Ink 原生灰度图像正交编码</a></li><li class="toc-item-h2"><a href="#三-四级按需-crc-32-与纯-c-ikbcrc32combine">三、四级按需 CRC-32 与纯 C ikbcrc32combine()</a></li><li class="toc-item-h2"><a href="#四-给-mcu-写的库-512-b-栈帧门禁与零隐藏分配">四、给 MCU 写的库：&lt; 512 B 栈帧门禁与零隐藏分配</a></li><li class="toc-item-h2"><a href="#五-躲开在线同步的大坑-textverbatim-等长偏移模型">五、躲开在线同步的大坑：TEXTVERBATIM 等长偏移模型</a></li><li class="toc-item-h2"><a href="#六-面向掉电与演进的现实主义-fatfs-原子发布-compat-incompat-标志">六、面向掉电与演进的现实主义：FatFS 原子发布 &amp; Compat/Incompat 标志</a></li><li class="toc-item-h2"><a href="#七-克制的-非目标-与五仓生态中的位置">七、克制的“非目标”与五仓生态中的位置</a></li></ul></aside>
+    </div>
+
+    <footer>
+      <span>© 2026 菜菜子 · 托管于 GitHub Pages</span>
+      <span>右上角切换语言可直达本文英文版</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const PAGE_LANG = 'zh';
+      const OTHER_LANG = 'en';
+      const ALT_URL = '../en/';
+      const store = window.SiteI18n;
+      const theme = window.SiteTheme;
+
+      // Respect explicit ?lang= override on article URLs
+      try {
+        const urlLang = new URLSearchParams(window.location.search).get('lang');
+        if (urlLang && urlLang.toLowerCase().startsWith(OTHER_LANG)) {
+          if (store) store.setLang(OTHER_LANG);
+          window.location.replace(ALT_URL + window.location.hash);
+          return;
+        }
+      } catch (_) {}
+
+      function goAlt() {
+        if (store) store.setLang(OTHER_LANG);
+        window.location.href = ALT_URL + window.location.hash;
+      }
+
+      document.getElementById('btnLang').addEventListener('click', goAlt);
+      document.getElementById('articleAltLink').addEventListener('click', () => {
+        if (store) store.setLang(OTHER_LANG);
+      });
+
+      function syncThemeIcon() {
+        const isDark = theme ? theme.getTheme() === 'dark' : document.documentElement.classList.contains('dark');
+        document.getElementById('themeIcon').textContent = isDark ? '☀' : '🌙';
+      }
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        if (theme) theme.toggleTheme();
+        syncThemeIcon();
+      });
+      if (theme) theme.onChange(syncThemeIcon);
+      syncThemeIcon();
+    })();
+  </script>
+</body>
+</html>

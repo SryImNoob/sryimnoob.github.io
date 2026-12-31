@@ -7,6 +7,13 @@
     <description>A wide river rolling with bright waves, a warm breeze drifting across golden fields — Caicaizi&#x27;s bilingual notebook.</description>
     <language>en</language>
     <item>
+      <title>Why I Designed a New E-Book Format for E-Ink Readers: Inside InkBook (.ikb / .ikc)</title>
+      <link>https://sryimnoob.com/blog/posts/why-i-designed-inkbook/en/</link>
+      <guid isPermaLink="true">https://sryimnoob.com/blog/posts/why-i-designed-inkbook/en/</guid>
+      <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
+      <description>A deep dive into InkBook (.ikb whole book + .ikc atomic chapter), a zero-dependency C11 binary e-book format built for ESP32-S3/S31 e-ink readers: zero-transcode nesting, zero-image-read chapter open, orthogonal I4 grayscale codecs, 4-level CRC-32 with GF(2) combine, &lt; 512 B stack frames, TEXT_VERBATIM cloud sync, and FatFS crash-safe writes.</description>
+    </item>
+    <item>
       <title>From 1.3 KB E-Ink Sandboxes to CALM Orchestration: A Cross-Scale Architecture Map for AFSM, Vouch, and the dessen Pattern</title>
       <link>https://sryimnoob.com/blog/posts/micro-sandboxes-to-calm-orchestration/en/</link>
       <guid isPermaLink="true">https://sryimnoob.com/blog/posts/micro-sandboxes-to-calm-orchestration/en/</guid>

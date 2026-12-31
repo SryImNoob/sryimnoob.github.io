@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why I Designed a New E-Book Format for E-Ink Readers: Inside InkBook (.ikb / .ikc) — Song of Caicaizi</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23b45309'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fef3c7'/%3E%3C/svg%3E" />
+  <meta name="description" content="A deep dive into InkBook (.ikb whole book + .ikc atomic chapter), a zero-dependency C11 binary e-book format built for ESP32-S3/S31 e-ink readers: zero-transcode nesting, zero-image-read chapter open, orthogonal I4 grayscale codecs, 4-level CRC-32 with GF(2) combine, &lt; 512 B stack frames, TEXT_VERBATIM cloud sync, and FatFS crash-safe writes." />
+  <link rel="canonical" href="https://sryimnoob.com/blog/posts/why-i-designed-inkbook/en/" />
+  <link rel="alternate" hreflang="en" href="https://sryimnoob.com/blog/posts/why-i-designed-inkbook/en/" />
+  <link rel="alternate" hreflang="zh-CN" href="https://sryimnoob.com/blog/posts/why-i-designed-inkbook/zh/" />
+  <link rel="alternate" hreflang="x-default" href="https://sryimnoob.com/blog/posts/why-i-designed-inkbook/" />
+  <script src="../../../../site-theme.js"></script>
+  <script src="../../../../site-i18n.js"></script>
+  <link rel="stylesheet" href="../../../../assets/site.css" />
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a href="../../../../" class="brand">
+          <span class="brand-mark">♪</span>
+          <span data-i18n="brandName">Song of Caicaizi</span>
+        </a>
+        <div class="nav-links">
+          <a href="../../../../" class="nav-link" data-i18n="navHome">Home</a>
+          <a href="../../../../blog/" class="nav-link active" data-i18n="navBlog">Blog</a>
+          <a href="../../../../gearcraft/" class="nav-link">GearCraft</a>
+        </div>
+      </div>
+      <div class="top-controls">
+        <button id="btnTheme" class="ctrl-btn" title="Toggle Theme / 切换主题" aria-label="Toggle Theme">
+          <span id="themeIcon">☀</span>
+        </button>
+        <button id="btnLang" class="ctrl-btn" data-alt-url="../zh/" title="Switch Language / 切换中英文" aria-label="Switch Language">
+          <span id="langOptEn" class="lang-pill active">EN</span>
+          <span class="lang-sep">/</span>
+          <span id="langOptZh" class="lang-pill">中</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-wide">
+    <a class="article-back" href="../../../">← Back to Blog</a>
+    <div class="article-layout">
+      <article>
+        <header class="article-header">
+          <div class="article-kicker"><time datetime="2026-12-30">2026-12-30</time> <span>·</span> 10 min read <span>·</span> E-Ink &amp; Tiny Formats</div>
+          <h1>Why I Designed a New E-Book Format for E-Ink Readers: Inside InkBook (.ikb / .ikc)</h1>
+          <p class="article-subtitle">When your e-reader runs on a tiny MCU with a slow SD card and a 16-level grayscale panel, EPUB is way too heavy and plain TXT throws everything away. Here are the seven engineering decisions behind InkBook v1.0.</p>
+          <div class="article-meta-bar">
+            <div class="post-tags"><span class="tag-chip">InkBook</span><span class="tag-chip">Binary Format</span><span class="tag-chip">Embedded</span><span class="tag-chip">C11</span><span class="tag-chip">E-Ink</span></div>
+            <a class="lang-switch-banner" id="articleAltLink" href="../zh/">阅读中文版 →</a>
+          </div>
+        </header>
+
+        <details class="toc-mobile"><summary>On this page</summary><ul class="toc-list"><li class="toc-item-h2"><a href="#1-the-signature-move-isomorphic-ikb-ikc-nesting-with-zero-transcode-conversion">1. The Signature Move: Isomorphic .ikb + .ikc Nesting With Zero-Transcode Conversion</a></li><li class="toc-item-h2"><a href="#2-zero-image-read-chapter-open-orthogonal-e-ink-grayscale-codecs">2. Zero-Image-Read Chapter Open &amp; Orthogonal E-Ink Grayscale Codecs</a></li><li class="toc-item-h2"><a href="#3-four-level-on-demand-crc-32-pure-c-gf-2-ikbcrc32combine">3. Four-Level On-Demand CRC-32 &amp; Pure-C GF(2) ikbcrc32combine()</a></li><li class="toc-item-h2"><a href="#4-built-for-real-mcus-512-b-stack-gate-zero-hidden-allocations">4. Built for Real MCUs: &lt; 512 B Stack Gate &amp; Zero Hidden Allocations</a></li><li class="toc-item-h2"><a href="#5-solving-the-cloud-sync-nightmare-textverbatim-length-preserving-offsets">5. Solving the Cloud Sync Nightmare: TEXTVERBATIM Length-Preserving Offsets</a></li><li class="toc-item-h2"><a href="#6-pragmatism-for-power-loss-future-evolution-fatfs-atomic-publish-compat-incompat-flags">6. Pragmatism for Power Loss &amp; Future Evolution: FatFS Atomic Publish + Compat/Incompat Flags</a></li><li class="toc-item-h2"><a href="#7-deliberate-non-goals-where-inkbook-sits-in-the-five-repo-stack">7. Deliberate Non-Goals &amp; Where InkBook Sits in the Five-Repo Stack</a></li></ul></details>
+
+        <div class="prose">
+<p>Building an e-book reader on a phone or laptop is almost unfairly easy: unzip an EPUB, parse the XHTML and CSS, hand the text to the OS layout engine, decode the JPEGs, done in milliseconds.</p>
+
+<p>Now shrink the hardware down to an <strong>ESP32-S3 or ESP32-S31 microcontroller</strong> wired to a FatFS SD card and a 16-level grayscale e-ink panel — and suddenly every comforting assumption falls apart:</p>
+
+<ol><li><strong>EPUB parsing is painfully heavy</strong>: opening a chapter means scanning a ZIP Central Directory, running software DEFLATE, cleaning XHTML, and reconstructing headings, blockquotes, code blocks, footnotes, and illustrations from scratch.</li><li><strong>On-the-fly color image decoding wrecks latency and RAM</strong>: even when the layout engine only wants an image&#x27;s <code>(width, height)</code> to paginate a chapter, opening a JPEG/PNG means software IDCT/inflate, downscaling, and RGB-to-grayscale conversion — hundreds of milliseconds of stutter and megabytes of PSRAM spikes.</li><li><strong>Plain <code>.txt</code> throws away the book</strong>: sure, a single sequential read opens fast, but headings, footnotes, quotes, code blocks, inline graphics, and figures vanish completely.</li><li><strong>Online streaming caches and local book archives split into two worlds</strong>: an online client wants per-chapter atomic caching, resumable downloads, and missing-chapter placeholders; local transfer wants a single portable book file. Without a shared representation, you end up transcoding back and forth.</li></ol>
+
+<p><a href="https://github.com/PseudoPower/inkbook" target="_blank" rel="noopener noreferrer"><strong>InkBook (<code>PseudoPower/inkbook</code>)</strong></a> is my answer: a frozen v1.0 binary format specification paired with a zero-dependency C11 core library (<code>libikb</code>). Instead of reciting every byte offset like a dry manual, let&#x27;s walk through the <strong>seven engineering choices</strong> that give InkBook its personality.</p>
+
+<hr />
+
+<h2 id="1-the-signature-move-isomorphic-ikb-ikc-nesting-with-zero-transcode-conversion">1. The Signature Move: Isomorphic <code>.ikb</code> + <code>.ikc</code> Nesting With Zero-Transcode Conversion<a class="heading-anchor" href="#1-the-signature-move-isomorphic-ikb-ikc-nesting-with-zero-transcode-conversion" aria-label="Anchor">#</a></h2>
+
+<p>InkBook uses <strong>two file extensions backed by one isomorphic structure</strong>:</p>
+
+<ul><li><strong><code>.ikc</code> (magic <code>IKC1</code>)</strong>: a completely self-contained, position-independent atomic chapter block. <strong>Every internal offset — tables, string pool, text, image blobs — is strictly relative to <code>0</code> (the start of that <code>IKC1</code> block)</strong>, and the spec intentionally <strong>forbids cross-chapter shared image pools</strong>.</li><li><strong><code>.ikb</code> (magic <code>IKB1</code>)</strong>: a whole-book container. After its 96-byte header, binary TLV metadata, optional cover, multi-level TOC, and fixed 32-byte Chapter Index, it <strong>embeds <code>IKC1</code> blocks verbatim at 4-byte alignment</strong>.</li></ul>
+
+<p>That single choice unlocks three huge wins:</p>
+
+<ol><li><strong>Zero-transcode pack &amp; split</strong>: merging N <code>.ikc</code> chapters into an <code>.ikb</code> (or splitting an <code>.ikb</code> back out) requires only a <strong>constant 4 KiB copy buffer plus <code>N × 32 B</code> for the index</strong> (just 16 KiB for a 500-chapter book) — <strong>zero text decompression, zero image re-encoding, zero offset patching, and zero chapter CRC recomputation</strong>.</li><li><strong>One reader codepath everywhere</strong>: opening a chapter slice inside an <code>.ikb</code> (<code>ikb_open_chapter</code>) returns the exact same <code>ikc_reader_t</code> handle as opening a standalone <code>.ikc</code> file. The layout engine (<a href="https://github.com/PseudoPower/ibreader" target="_blank" rel="noopener noreferrer"><code>ibreader</code></a>) neither knows nor cares whether a chapter came from a local archive or a streaming cache directory.</li><li><strong>First-class partial books &amp; repairable missing images</strong>: a half-downloaded online book can still be packaged into a valid <code>.ikb</code> using explicit missing-chapter slots (<code>offset = 0, size = 0</code>, flagged <code>HAS_MISSING_CHAPTERS</code>), and images whose upstream source wasn&#x27;t available yet carry <code>SOURCE_MISSING</code> / <code>HAS_MISSING_IMAGES</code> so the host can atomically regenerate that single <code>.ikc</code> later.</li></ol>
+
+<figure class="diagram">
+<svg viewBox="0 0 760 340" role="img" aria-label="InkBook IKB1 book container and IKC1 atomic chapter layout with 4-level CRCs">
+  <defs>
+    <marker id="arrow-ikb-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+
+  <!-- Left: IKB1 Container -->
+  <rect x="14" y="14" width="318" height="312" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+  <text x="30" y="38" fill="var(--accent)" font-size="13.5" font-weight="700">.ikb Book Container (IKB1)</text>
+
+  <rect x="28" y="50" width="290" height="36" rx="6" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.2" />
+  <text x="40" y="67" fill="var(--text)" font-size="11.5" font-weight="700">0x00 · IKB1 Header (96 B fixed)</text>
+  <text x="40" y="81" fill="var(--muted)" font-size="10">L1: header_crc32 (92 B) · Verify before allocating</text>
+
+  <rect x="28" y="94" width="290" height="44" rx="6" fill="var(--info-bg)" stroke="var(--info-border)" stroke-width="1.1" />
+  <text x="40" y="112" fill="var(--text)" font-size="11.5" font-weight="700">Metadata (TLV) · Cover (16B+img) · TOC</text>
+  <text x="40" y="129" fill="var(--muted)" font-size="10">L2: Per-section CRC-32 · Shelf reads Meta+Cover only</text>
+
+  <rect x="28" y="146" width="290" height="38" rx="6" fill="var(--info-bg)" stroke="var(--info-border)" stroke-width="1.1" />
+  <text x="40" y="164" fill="var(--text)" font-size="11.5" font-weight="700">Chapter Index (N × 32 B)</text>
+  <text x="40" y="178" fill="var(--muted)" font-size="10">L2: index_crc32 · Mirrors chapter headers + holes</text>
+
+  <rect x="28" y="194" width="290" height="44" rx="6" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.5" />
+  <text x="40" y="213" fill="var(--text)" font-size="11.5" font-weight="700">Embedded IKC1 #0 (4B aligned, verbatim)</text>
+  <text x="40" y="229" fill="var(--muted)" font-size="10">Byte-identical to standalone .ikc · Zero-transcode slice</text>
+
+  <rect x="28" y="246" width="290" height="30" rx="6" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.1" stroke-dasharray="4 3" />
+  <text x="40" y="265" fill="var(--muted)" font-size="10.8">Chapter #1: Missing placeholder (offset=0, size=0)</text>
+
+  <rect x="28" y="284" width="290" height="30" rx="6" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.2" />
+  <text x="40" y="303" fill="var(--text)" font-size="10.8">Embedded IKC1 #2 … (strictly increasing offsets)</text>
+
+  <!-- Connector Arrow -->
+  <path d="M 318 216 C 350 216, 355 150, 390 150" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-ikb-en)" />
+  <text x="355" y="138" text-anchor="middle" fill="var(--accent)" font-size="10" font-weight="700">Base 0</text>
+  <text x="355" y="151" text-anchor="middle" fill="var(--accent)" font-size="10" font-weight="700">Self-cont.</text>
+
+  <!-- Right: IKC1 Atomic Chapter -->
+  <rect x="396" y="14" width="350" height="312" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+  <text x="412" y="38" fill="var(--accent)" font-size="13.5" font-weight="700">.ikc Atomic Chapter (IKC1) · Zero Image Read</text>
+
+  <rect x="410" y="50" width="322" height="38" rx="6" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.2" />
+  <text x="422" y="67" fill="var(--text)" font-size="11.5" font-weight="700">0x00 · IKC1 Header (64 B fixed)</text>
+  <text x="422" y="82" fill="var(--muted)" font-size="10">L1: header_crc32 (56 B) · meta_text_size boundary</text>
+
+  <!-- Front Half -->
+  <rect x="410" y="96" width="322" height="114" rx="8" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.4" />
+  <text x="422" y="114" fill="var(--tip-border)" font-size="11.3" font-weight="700">Front Half [0x40 .. meta_text_size) · Single Chapter Read</text>
+  <rect x="422" y="122" width="298" height="24" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+  <text x="430" y="138" fill="var(--text)" font-size="10.2">Spans[] (12B) · Footnotes[] (12B) · Images[] (40B w/ dims)</text>
+  <rect x="422" y="151" width="298" height="24" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+  <text x="430" y="167" fill="var(--text)" font-size="10.2">StringPool (footnotes / alt) + UTF-8 Text (RAW / LZ4_RAW)</text>
+  <text x="422" y="198" fill="var(--muted)" font-size="10">L3: meta_text_crc32 · Full pagination info, zero image I/O</text>
+
+  <!-- Back Half -->
+  <rect x="410" y="218" width="322" height="96" rx="8" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="5 3" />
+  <text x="422" y="236" fill="var(--text)" font-size="11.3" font-weight="700">Back Half [meta_text_size .. total_size) · Lazy Per Page</text>
+  <rect x="422" y="246" width="144" height="32" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+  <text x="430" y="260" fill="var(--text)" font-size="10.5">Image Blob #0</text>
+  <text x="430" y="273" fill="var(--muted)" font-size="9.5">I4 / I1 / JPEG · L4 CRC</text>
+  <rect x="574" y="246" width="146" height="32" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1" />
+  <text x="582" y="260" fill="var(--text)" font-size="10.5">Image Blob #1 …</text>
+  <text x="582" y="273" fill="var(--muted)" font-size="9.5">Corrupt img → alt box only</text>
+  <text x="422" y="302" fill="var(--muted)" font-size="10">Blobs loaded only when visible; bad blob never kills text</text>
+</svg>
+<figcaption>Figure 1: Isomorphic IKB1/IKC1 physical layout and four-level on-demand CRC-32 coverage.</figcaption>
+</figure>
+
+<hr />
+
+<h2 id="2-zero-image-read-chapter-open-orthogonal-e-ink-grayscale-codecs">2. Zero-Image-Read Chapter Open &amp; Orthogonal E-Ink Grayscale Codecs<a class="heading-anchor" href="#2-zero-image-read-chapter-open-orthogonal-e-ink-grayscale-codecs" aria-label="Anchor">#</a></h2>
+
+<p>How snappy a reader feels when entering a new chapter comes down to one boundary: <code>meta_text_size</code>.</p>
+
+<ul><li><strong>Front half <code>[0x00 .. meta_text_size)</code></strong>: 64 B header + three fixed-stride tables (<code>Spans[]</code> 12 B, <code>Footnotes[]</code> 12 B, <code>Images[]</code> 40 B) + <code>StringPool</code> + UTF-8 <code>Text</code>.</li><li><strong>Back half <code>[meta_text_size .. total_size)</code></strong>: tightly packed, 4-byte-aligned image blobs.</li></ul>
+
+<p>Because every image&#x27;s <code>enc_w</code>, <code>enc_h</code>, <code>orig_w</code>, <code>orig_h</code>, <code>pixel_fmt</code>, <code>codec</code>, <code>data_offset</code>, <code>data_size</code>, and <code>data_crc32</code> live in the <strong>front half</strong>, <code>ikc_load_meta_and_text()</code> loads and verifies everything needed to paginate the entire chapter in one read — <strong>never touching a single image blob on disk</strong>. Blobs are fetched lazily only when the reader turns to a page containing them.</p>
+
+<p>For pixels, InkBook decouples <strong>pixel format (<code>pixel_fmt</code>)</strong> from <strong>compression codec (<code>codec</code>)</strong>:</p>
+
+<div class="table-wrap"><table><thead><tr><th><code>pixel_fmt</code></th><th>Depth</th><th>Row <code>stride</code></th><th>Best For</th></tr></thead><tbody><tr><td><code>IKB_PIX_I1</code></td><td>1 bpp</td><td><code>(w + 7) / 8</code></td><td>Line art, math formulas, fast DU/A2 refresh</td></tr><tr><td><code>IKB_PIX_I2</code></td><td>2 bpp</td><td><code>(w + 3) / 4</code></td><td>4-level diagrams, tiny footprint</td></tr><tr><td><strong><code>IKB_PIX_I4</code></strong></td><td><strong>4 bpp (default)</strong></td><td><code>(w + 1) / 2</code></td><td>Matches mainstream <strong>GC16 16-level e-ink panels</strong> at half the size of L8</td></tr><tr><td><code>IKB_PIX_L8</code></td><td>8 bpp</td><td><code>w</code></td><td>Device-side custom panel dithering</td></tr><tr><td><code>IKB_PIX_JPEG</code> / <code>PNG</code></td><td>Passthrough (<code>RAW</code>)</td><td><code>0</code></td><td>MCU online clients drop raw images straight to flash, probe dims from SOF/IHDR, and decode lazily via a host-injected decoder</td></tr></tbody></table></div>
+
+<p>Native grayscale formats pair orthogonally with whichever of <code>RAW</code>, <code>PACKBITS</code>, or <code>LZ4_RAW</code> is smallest (guaranteed never to bloat):</p>
+
+<ul><li><strong><code>PACKBITS</code> (1)</strong>: ~20 lines of C11 stateless byte RLE, strictly <strong>row-independent</strong> (no run crosses a row boundary), <strong>0 bytes of decode scratch RAM</strong>.</li><li><strong><code>LZ4_RAW</code> (2)</strong>: pure C11 standard LZ4 Raw Block (adhering to the official last-5-literals rule and cross-tested directly against reference <code>liblz4</code>), <strong>0 bytes of decode scratch RAM</strong>, shared between PC-generated text and grayscale bitmaps.</li></ul>
+
+<aside class="callout callout-tip"><div class="callout-title"><span>✦</span><span>A Classic E-Ink Trap: Why Default Encoding Skips Dithering</span></div><p>Pre-dithering illustrations at 640 px during <code>epub2ikb</code> conversion sounds clever — right up until a device with a 612 px text column has to downscale that dithered bitmap and turns it into psychedelic moiré stripes. InkBook therefore defaults to <code>--dither none</code> (nearest 16-level <code>I4</code> quantization). Writers should only set <code>DITHERED</code> when encoding at exact 1:1 target draw width — and if a reader ever <em>must</em> rescale a <code>DITHERED</code> image, it first box-averages the dither pattern back into smooth <code>L8</code> before re-quantizing with 4×4 Bayer dithering.</p></aside>
+
+<hr />
+
+<h2 id="3-four-level-on-demand-crc-32-pure-c-gf-2-ikbcrc32combine">3. Four-Level On-Demand CRC-32 &amp; Pure-C GF(2) <code>ikb_crc32_combine()</code><a class="heading-anchor" href="#3-four-level-on-demand-crc-32-pure-c-gf-2-ikbcrc32combine" aria-label="Anchor">#</a></h2>
+
+<p>Scanning a 50 MB illustrated book end-to-end on a slow SD card just to verify checksums ruins open time; skipping checksums lets a single torn write turn an untrusted length field into an MCU crash.</p>
+
+<p>InkBook splits integrity into <strong>four surgical tiers</strong>:</p>
+
+<ol><li><strong>Level 1 (Headers)</strong>: <code>IKB1.header_crc32</code> (92 B) and <code>IKC1.header_crc32</code> (56 B). <strong>Headers are always verified before allocating a single byte.</strong></li><li><strong>Level 2 (Book Sections)</strong>: independent CRCs for Metadata, Cover, TOC, and Chapter Index — the bookshelf only verifies Meta + Cover; the TOC screen only verifies TOC + Index.</li><li><strong>Level 3 (Chapter Front Half)</strong>: <code>IKC1.meta_text_crc32</code> covers <code>[0x40 .. meta_text_size)</code>, verifying tables, string pool, and text without touching image blobs.</li><li><strong>Level 4 (Per-Image Blob)</strong>: <code>Images[i].data_crc32</code> is checked lazily per visible figure. <strong>A corrupted image degrades gracefully into an <code>alt</code> placeholder box without breaking the chapter.</strong></li></ol>
+
+<p>Two favorite low-level implementation details:</p>
+
+<ul><li><strong>64-byte ROM CRC-32</strong>: zero <code>zlib</code>, and instead of a 1 KiB 256-entry lookup table, <code>libikb</code> uses a <strong>16-entry nibble table (just 64 bytes of const data)</strong> for standard IEEE 802.3 CRC-32.</li><li><strong>Pure-C <code>ikb_crc32_combine()</code> via GF(2) matrix squaring</strong>: when streaming an <code>.ikc</code> out to a write-only sink, the <code>Images[]</code> table can&#x27;t be finalized with <code>data_offset</code>/<code>data_size</code>/<code>data_crc32</code> until after the blobs are written. With <code>ikb_crc32_combine(crc_tables, crc_text, text_len)</code>, <code>ikc_write()</code> patches the finalized table CRC together with the already-computed text CRC in O(log len) — <strong>never requiring <code>read_at</code> on the output stream!</strong></li></ul>
+
+<hr />
+
+<h2 id="4-built-for-real-mcus-512-b-stack-gate-zero-hidden-allocations">4. Built for Real MCUs: <code>&lt; 512 B</code> Stack Gate &amp; Zero Hidden Allocations<a class="heading-anchor" href="#4-built-for-real-mcus-512-b-stack-gate-zero-hidden-allocations" aria-label="Anchor">#</a></h2>
+
+<p>Plenty of &quot;embedded-friendly&quot; C libraries quietly blow up a 4–8 KiB FreeRTOS task stack with a casual <code>uint8_t buf[4096]</code> local variable.</p>
+
+<p><code>libikb</code> puts its discipline straight into the build flags and API surface:</p>
+
+<ul><li><strong>Compile-time stack gate</strong>: desktop builds enforce <code>-std=c11 -Wall -Wextra -Werror -Wpedantic -Wshadow</code> and <strong><code>-Wframe-larger-than=512</code></strong> on every core translation unit — any core function exceeding a 512-byte stack frame fails the build.</li><li><strong>Zero external deps, zero host assumptions</strong>: only <code>&lt;stdint.h&gt;</code>, <code>&lt;stddef.h&gt;</code>, <code>&lt;stdbool.h&gt;</code>, and <code>&lt;string.h&gt;</code>. Every multi-byte field is decoded with explicit little-endian shifts (<strong>zero unaligned struct casts</strong>), and every range and multiplication (<code>span_count * 12</code>, <code>stride * enc_h</code>) is checked in 64-bit math against overflow.</li><li><strong>Zero-heap streaming scans</strong>: <code>ikb_scan_index()</code> and <code>ikb_verify_index()</code> validate the entire Chapter Index in one O(n) pass using a 256 B stack buffer (<strong>0 heap, <code>&lt; 512 B</code> stack</strong>). Even <code>ikb_read_meta()</code> and <code>ikb_read_toc()</code> support a zero-heap two-pass streaming mode when <code>scratch_alloc == NULL</code>.</li><li><strong>Stateless I/O &amp; explicit budgets</strong>: <code>ikb_io_t</code> exposes only <code>read_at(offset, buf, n)</code> / <code>write_at</code> / <code>get_size</code> / <code>sync</code> with no hidden cursor, so chapter slices safely share one handle; allocations go through caller-injected <code>ikb_alloc_t</code> (for PSRAM routing) bounded by <code>ikb_limits_t</code>.</li></ul>
+
+<hr />
+
+<h2 id="5-solving-the-cloud-sync-nightmare-textverbatim-length-preserving-offsets">5. Solving the Cloud Sync Nightmare: <code>TEXT_VERBATIM</code> Length-Preserving Offsets<a class="heading-anchor" href="#5-solving-the-cloud-sync-nightmare-textverbatim-length-preserving-offsets" aria-label="Anchor">#</a></h2>
+
+<p>Anyone who has synced reading positions or highlights with an online reading service knows this pain: cloud backends track progress using <strong>UTF-16 code-unit offsets into an upstream text stream</strong>. The moment a converter deletes <code>\r</code> from <code>\r\n</code>, collapses blank lines, strips zero-width characters, or injects extra <code>\n</code> around block images, local offsets permanently drift from the cloud.</p>
+
+<p>InkBook tackles this directly with <code>IKC1.flags</code> bit4 — <strong><code>TEXT_VERBATIM</code></strong>:</p>
+
+<ol><li><strong>Length-preserving sanitization</strong>: forbidden control characters are replaced 1-for-1 instead of deleted (<code>\r</code> in <code>\r\n</code> → <code>U+200B</code>, lone <code>\r</code> → <code>\n</code>, out-of-code-block <code>\t</code> → space, other illegal controls → <code>U+200B</code>), keeping UTF-16 length invariant.</li><li><strong>Preserve blank-line separators, render at zero height</strong>: original <code>\n\n</code> stays in <code>Text</code> to preserve offsets, while readers render empty paragraphs (including paragraphs containing only default-ignorable <code>U+200B</code>) at <strong>zero height</strong> under <code>TEXT_VERBATIM</code>.</li><li><strong>Inline-split block images</strong>: block images don&#x27;t force synthetic <code>\n</code> insertions under <code>TEXT_VERBATIM</code>; the layout engine splits the surrounding paragraph visually at render time.</li><li><strong>Exact bidirectional offset formula</strong>: since every transform except inserting one <code>U+FFFC</code> (1 UTF-16 code unit) per image preserves length, mapping local UTF-8 offset <code>p</code> back to an image-free external UTF-16 offset is exact:</li></ol>
+
+<pre><code class="language-text">ext_utf16(p) = utf16(p) - count(i where Images[i].text_offset &lt; p)</code></pre>
+
+<hr />
+
+<h2 id="6-pragmatism-for-power-loss-future-evolution-fatfs-atomic-publish-compat-incompat-flags">6. Pragmatism for Power Loss &amp; Future Evolution: FatFS Atomic Publish + Compat/Incompat Flags<a class="heading-anchor" href="#6-pragmatism-for-power-loss-future-evolution-fatfs-atomic-publish-compat-incompat-flags" aria-label="Anchor">#</a></h2>
+
+<p>Real battery-powered SD-card readers lose power mid-write, and real formats evolve past v1:</p>
+
+<ul><li><strong>FatFS-aware two-file atomic publish</strong>: POSIX gives you atomic overwrite via <code>rename(tmp, name)</code>, but <strong>FatFS&#x27;s <code>f_rename</code> fails if the destination already exists</strong>! Spec §6.3 standardizes a <code>.tmp</code> + <code>.bak</code> protocol (write <code>.tmp</code> &amp; sync → rename old to <code>.bak</code> → rename <code>.tmp</code> to live → unlink <code>.bak</code>) paired with boot-time recovery strictly scoped to <code>*.ikb</code>/<code>*.ikc</code> so it never clobbers unrelated <code>.bak</code> files owned by other firmware modules.</li><li><strong>Compat vs Incompat flags</strong>: taking a page from ext4 and Git, <code>flags</code> bits <code>0..7</code> are <strong>compat</strong> (unknown bits ignored by older readers) while bits <code>8..15</code> are <strong>incompat</strong> (unknown bits fail closed with <code>IKB_ERR_UNSUPPORTED</code>). Unknown Span <code>kind</code>s and Metadata TLV <code>tag</code>s are skipped gracefully, with dedicated private-extension ranges.</li><li><strong>Byte-for-byte reproducibility</strong>: all alignment padding bytes must be <code>0x00</code>, and <code>CREATED_AT</code> is omitted by default unless <code>SOURCE_DATE_EPOCH</code> or <code>--timestamp</code> is supplied. Run <code>epub2ikb</code> or <code>txt2ikb</code> twice on the same input and you get the exact same SHA-256.</li></ul>
+
+<hr />
+
+<h2 id="7-deliberate-non-goals-where-inkbook-sits-in-the-five-repo-stack">7. Deliberate Non-Goals &amp; Where InkBook Sits in the Five-Repo Stack<a class="heading-anchor" href="#7-deliberate-non-goals-where-inkbook-sits-in-the-five-repo-stack" aria-label="Anchor">#</a></h2>
+
+<p>Formats age gracefully not because of everything you cram into them, but because of what you <strong>refuse to include</strong>. InkBook v1 draws five firm lines:</p>
+
+<aside class="callout callout-warning"><div class="callout-title"><span>⚠️</span><span>Five Things InkBook Refuses to Put in the Format</span></div><ol><li><strong>No embedded fonts</strong>: the format encodes content and semantics, never font binaries or point sizes.</li><li><strong>No pre-rendered page bitmaps as the primary representation</strong>: font size, margins, and line spacing belong to the reader.</li><li><strong>No layout caches written back into <code>.ikb</code>/<code>.ikc</code></strong>: book files stay immutable and device-independent; volatile pagination caches live in a separate host cache directory.</li><li><strong>No cross-chapter shared image pool</strong>: keeping every <code>.ikc</code> 100% self-contained is what makes zero-transcode <code>.ikc ↔ .ikb</code> conversion effortless.</li><li><strong>No built-in DRM/encryption</strong>: transport encryption and online protocols live upstream; InkBook stays clean plaintext binary once unpacked.</li></ol></aside>
+
+<p>That restraint lets the whole e-ink ecosystem stay cleanly layered into five unidirectional repositories:</p>
+
+<figure class="diagram">
+<svg viewBox="0 0 760 220" role="img" aria-label="InkBook inside the five-repository cross-platform e-ink stack">
+  <defs>
+    <marker id="arrow-eco-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+
+  <!-- Sources -->
+  <rect x="14" y="24" width="154" height="170" rx="10" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1.3" />
+  <text x="91" y="48" text-anchor="middle" fill="var(--muted)" font-size="11.5" font-weight="700">Upstream Sources</text>
+  <rect x="28" y="62" width="126" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="91" y="82" text-anchor="middle" fill="var(--text)" font-size="11">txt2ikb / epub2ikb</text>
+  <rect x="28" y="104" width="126" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="91" y="124" text-anchor="middle" fill="var(--text)" font-size="10.8">libweread (.wrz→.ikc)</text>
+  <rect x="28" y="146" width="126" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="91" y="166" text-anchor="middle" fill="var(--text)" font-size="10.8">ikb-merge (zero-copy)</text>
+
+  <line x1="168" y1="109" x2="196" y2="109" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-eco-en)" />
+
+  <!-- inkbook core -->
+  <rect x="202" y="24" width="166" height="170" rx="10" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.8" />
+  <text x="285" y="52" text-anchor="middle" fill="var(--warn-border)" font-size="13.5" font-weight="700">inkbook (libikb)</text>
+  <text x="285" y="75" text-anchor="middle" fill="var(--text)" font-size="11">Pure C11 · Zero External Deps</text>
+  <text x="285" y="96" text-anchor="middle" fill="var(--muted)" font-size="10.5">.ikb (IKB1) + .ikc (IKC1)</text>
+  <text x="285" y="116" text-anchor="middle" fill="var(--muted)" font-size="10.5">CRC-32+combine · LZ4 · RLE</text>
+  <text x="285" y="136" text-anchor="middle" fill="var(--muted)" font-size="10.5">I1/I2/I4/L8 · Stack &lt; 512 B</text>
+  <text x="285" y="172" text-anchor="middle" fill="var(--warn-border)" font-size="10.3" font-weight="700">Font- &amp; Screen-Agnostic</text>
+
+  <line x1="368" y1="109" x2="396" y2="109" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-eco-en)" />
+
+  <!-- ibreader -->
+  <rect x="402" y="24" width="164" height="170" rx="10" fill="var(--info-bg)" stroke="var(--info-border)" stroke-width="1.5" />
+  <text x="484" y="52" text-anchor="middle" fill="var(--info-border)" font-size="13.5" font-weight="700">ibreader</text>
+  <text x="484" y="75" text-anchor="middle" fill="var(--text)" font-size="11">Layout · Raster · PAL · UI</text>
+  <text x="484" y="96" text-anchor="middle" fill="var(--muted)" font-size="10.5">Integer CJK Kinsoku + Latin</text>
+  <text x="484" y="116" text-anchor="middle" fill="var(--muted)" font-size="10.5">I4/I1 Raster + Anchor Reflow</text>
+  <text x="484" y="136" text-anchor="middle" fill="var(--muted)" font-size="10.5">ibr_provider_t Plugin ABI</text>
+  <text x="484" y="172" text-anchor="middle" fill="var(--info-border)" font-size="10.3" font-weight="700">Pixel-Identical Everywhere</text>
+
+  <line x1="566" y1="109" x2="594" y2="109" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow-eco-en)" />
+
+  <!-- Targets -->
+  <rect x="600" y="24" width="146" height="170" rx="10" fill="var(--tip-bg)" stroke="var(--tip-border)" stroke-width="1.4" />
+  <text x="673" y="48" text-anchor="middle" fill="var(--tip-border)" font-size="11.5" font-weight="700">Host Targets</text>
+  <rect x="612" y="62" width="122" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="673" y="82" text-anchor="middle" fill="var(--text)" font-size="10.5">ESP32-S3 / S31 FW</text>
+  <rect x="612" y="104" width="122" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="673" y="124" text-anchor="middle" fill="var(--text)" font-size="10.5">Raspberry Pi E-Ink</text>
+  <rect x="612" y="146" width="122" height="32" rx="6" fill="var(--surface)" stroke="var(--border)" />
+  <text x="673" y="166" text-anchor="middle" fill="var(--text)" font-size="10.5">macOS/Linux SDL2</text>
+</svg>
+<figcaption>Figure 2: InkBook as a pure data layer — unifying local and streaming sources upstream while feeding identical rendering across desktop, Linux e-ink, and ESP32 hardware.</figcaption>
+</figure>
+
+<p>After three rounds of spec reviews, ASan/UBSan runs, and fuzz targets (<code>fuzz_codec</code>, <code>fuzz_ikc</code>, <code>fuzz_ikb</code>), my biggest takeaway is refreshingly simple: <strong>a disciplined, self-contained binary format that stays honest about its boundaries quietly deletes half the complexity of everything built on top of it.</strong></p>
+
+<p>If you&#x27;re tinkering with e-ink readers, ESP32 firmware, or just have a soft spot for tight C11 binary formats, come poke around the repos:</p>
+
+<ul><li>Format spec, C11 core &amp; CLI converters: <a href="https://github.com/PseudoPower/inkbook" target="_blank" rel="noopener noreferrer">PseudoPower/inkbook</a> (full spec in <code>docs/design.md</code>)</li><li>Cross-platform layout &amp; software rasterizer engine: <a href="https://github.com/PseudoPower/ibreader" target="_blank" rel="noopener noreferrer">PseudoPower/ibreader</a></li></ul>
+        </div>
+      </article>
+      <aside class="toc-sidebar" aria-label="On this page"><div class="toc-title">On this page</div><ul class="toc-list"><li class="toc-item-h2"><a href="#1-the-signature-move-isomorphic-ikb-ikc-nesting-with-zero-transcode-conversion">1. The Signature Move: Isomorphic .ikb + .ikc Nesting With Zero-Transcode Conversion</a></li><li class="toc-item-h2"><a href="#2-zero-image-read-chapter-open-orthogonal-e-ink-grayscale-codecs">2. Zero-Image-Read Chapter Open &amp; Orthogonal E-Ink Grayscale Codecs</a></li><li class="toc-item-h2"><a href="#3-four-level-on-demand-crc-32-pure-c-gf-2-ikbcrc32combine">3. Four-Level On-Demand CRC-32 &amp; Pure-C GF(2) ikbcrc32combine()</a></li><li class="toc-item-h2"><a href="#4-built-for-real-mcus-512-b-stack-gate-zero-hidden-allocations">4. Built for Real MCUs: &lt; 512 B Stack Gate &amp; Zero Hidden Allocations</a></li><li class="toc-item-h2"><a href="#5-solving-the-cloud-sync-nightmare-textverbatim-length-preserving-offsets">5. Solving the Cloud Sync Nightmare: TEXTVERBATIM Length-Preserving Offsets</a></li><li class="toc-item-h2"><a href="#6-pragmatism-for-power-loss-future-evolution-fatfs-atomic-publish-compat-incompat-flags">6. Pragmatism for Power Loss &amp; Future Evolution: FatFS Atomic Publish + Compat/Incompat Flags</a></li><li class="toc-item-h2"><a href="#7-deliberate-non-goals-where-inkbook-sits-in-the-five-repo-stack">7. Deliberate Non-Goals &amp; Where InkBook Sits in the Five-Repo Stack</a></li></ul></aside>
+    </div>
+
+    <footer>
+      <span>© 2026 Caicaizi · Hosted on GitHub Pages</span>
+      <span>Flip the top-right toggle anytime to hop over to the Chinese version ✨</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const PAGE_LANG = 'en';
+      const OTHER_LANG = 'zh';
+      const ALT_URL = '../zh/';
+      const store = window.SiteI18n;
+      const theme = window.SiteTheme;
+
+      // Respect explicit ?lang= override on article URLs
+      try {
+        const urlLang = new URLSearchParams(window.location.search).get('lang');
+        if (urlLang && urlLang.toLowerCase().startsWith(OTHER_LANG)) {
+          if (store) store.setLang(OTHER_LANG);
+          window.location.replace(ALT_URL + window.location.hash);
+          return;
+        }
+      } catch (_) {}
+
+      function goAlt() {
+        if (store) store.setLang(OTHER_LANG);
+        window.location.href = ALT_URL + window.location.hash;
+      }
+
+      document.getElementById('btnLang').addEventListener('click', goAlt);
+      document.getElementById('articleAltLink').addEventListener('click', () => {
+        if (store) store.setLang(OTHER_LANG);
+      });
+
+      function syncThemeIcon() {
+        const isDark = theme ? theme.getTheme() === 'dark' : document.documentElement.classList.contains('dark');
+        document.getElementById('themeIcon').textContent = isDark ? '☀' : '🌙';
+      }
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        if (theme) theme.toggleTheme();
+        syncThemeIcon();
+      });
+      if (theme) theme.onChange(syncThemeIcon);
+      syncThemeIcon();
+    })();
+  </script>
+</body>
+</html>

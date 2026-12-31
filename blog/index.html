@@ -54,6 +54,22 @@
     </div>
 
     <section class="post-list" id="postList">
+      <article class="post-card" data-slug="why-i-designed-inkbook">
+        <div class="post-card-meta">
+          <time datetime="2026-12-30">2026-12-30</time>
+          <span>·</span>
+          <span>约 12 分钟阅读</span>
+        </div>
+        <a class="post-card-title" href="./posts/why-i-designed-inkbook/zh/">为什么给墨水屏造一个新电子书格式？拆解 InkBook（.ikb / .ikc）的二进制设计</a>
+        <p class="post-card-summary">为 ESP32-S3 / ESP32-S31 墨水屏阅读器设计的纯 C11 零依赖电子书格式 InkBook（.ikb 整书 + .ikc 单章）：同构嵌套与零转码互转、开章零读图、I4 灰度正交压缩、四级按需 CRC-32 与 GF(2) 合并、512 B 栈帧约束、TEXT_VERBATIM 等长进度映射与 FatFS 掉电原子落盘。</p>
+        <div class="post-card-footer">
+          <div class="post-tags"><span class="tag-chip">InkBook</span><span class="tag-chip">Binary Format</span><span class="tag-chip">Embedded</span><span class="tag-chip">C11</span><span class="tag-chip">E-Ink</span></div>
+          <div class="post-lang-links">
+            <a class="post-lang-link primary" href="./posts/why-i-designed-inkbook/zh/">中文</a>
+            <a class="post-lang-link" href="./posts/why-i-designed-inkbook/en/">EN</a>
+          </div>
+        </div>
+      </article>
       <article class="post-card" data-slug="micro-sandboxes-to-calm-orchestration">
         <div class="post-card-meta">
           <time datetime="2026-12-30">2026-12-30</time>
@@ -83,6 +99,48 @@
       'use strict';
 
       const POSTS = [
+  {
+    "slug": "why-i-designed-inkbook",
+    "date": "2026-12-30",
+    "updated": "2026-12-30",
+    "tags": [
+      "InkBook",
+      "Binary Format",
+      "Embedded",
+      "C11",
+      "E-Ink"
+    ],
+    "zh": {
+      "title": "为什么给墨水屏造一个新电子书格式？拆解 InkBook（.ikb / .ikc）的二进制设计",
+      "subtitle": "当阅读器跑在只有几百 KB SRAM、慢速 SD 卡和 16 阶灰阶墨水屏的 MCU 上时，EPUB 太重、TXT 太糙。这篇笔记拆解纯 C11 零依赖格式 InkBook v1.0 背后的七个核心工程决策。",
+      "summary": "为 ESP32-S3 / ESP32-S31 墨水屏阅读器设计的纯 C11 零依赖电子书格式 InkBook（.ikb 整书 + .ikc 单章）：同构嵌套与零转码互转、开章零读图、I4 灰度正交压缩、四级按需 CRC-32 与 GF(2) 合并、512 B 栈帧约束、TEXT_VERBATIM 等长进度映射与 FatFS 掉电原子落盘。",
+      "tags": [
+        "InkBook",
+        "Binary Format",
+        "Embedded",
+        "C11",
+        "E-Ink"
+      ],
+      "series": "墨水屏与极简格式",
+      "readingMinutes": 12,
+      "url": "./posts/why-i-designed-inkbook/zh/"
+    },
+    "en": {
+      "title": "Why I Designed a New E-Book Format for E-Ink Readers: Inside InkBook (.ikb / .ikc)",
+      "subtitle": "When your e-reader runs on a tiny MCU with a slow SD card and a 16-level grayscale panel, EPUB is way too heavy and plain TXT throws everything away. Here are the seven engineering decisions behind InkBook v1.0.",
+      "summary": "A deep dive into InkBook (.ikb whole book + .ikc atomic chapter), a zero-dependency C11 binary e-book format built for ESP32-S3/S31 e-ink readers: zero-transcode nesting, zero-image-read chapter open, orthogonal I4 grayscale codecs, 4-level CRC-32 with GF(2) combine, < 512 B stack frames, TEXT_VERBATIM cloud sync, and FatFS crash-safe writes.",
+      "tags": [
+        "InkBook",
+        "Binary Format",
+        "Embedded",
+        "C11",
+        "E-Ink"
+      ],
+      "series": "E-Ink & Tiny Formats",
+      "readingMinutes": 10,
+      "url": "./posts/why-i-designed-inkbook/en/"
+    }
+  },
   {
     "slug": "micro-sandboxes-to-calm-orchestration",
     "date": "2026-12-30",
@@ -126,7 +184,7 @@
     }
   }
 ];
-      const ALL_TAGS = ["Architecture", "AFSM", "Vouch", "Concurrency", "Embedded"];
+      const ALL_TAGS = ["InkBook", "Binary Format", "Embedded", "C11", "E-Ink", "Architecture", "AFSM", "Vouch", "Concurrency"];
 
       const UI = {
         zh: {
