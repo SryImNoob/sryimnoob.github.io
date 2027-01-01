@@ -509,6 +509,8 @@ def render_article_page(post: PostLocale, sibling: PostLocale) -> str:
   <link rel="alternate" hreflang="x-default" href="{x_default}" />
   <script src="../../../../site-theme.js"></script>
   <script src="../../../../site-i18n.js"></script>
+  <link rel="stylesheet" href="../../../../assets/analytics.css" />
+  <script defer src="../../../../site-analytics.js" data-lang="{post.lang}"></script>
   <link rel="stylesheet" href="../../../../assets/site.css" />
 </head>
 <body>
@@ -714,6 +716,8 @@ def render_blog_index(pairs: List[Tuple[PostLocale, PostLocale]]) -> str:
   <link rel="alternate" type="application/rss+xml" title="Song of Caicaizi · Blog (English)" href="./feed.en.xml" />
   <script src="../site-theme.js"></script>
   <script src="../site-i18n.js"></script>
+  <link rel="stylesheet" href="../assets/analytics.css" />
+  <script defer src="../site-analytics.js"></script>
   <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>

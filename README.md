@@ -23,3 +23,17 @@ python3 scripts/build_blog.py
 ```sh
 python3 -m http.server 8000
 ```
+
+## Analytics
+
+The homepage, blog index, localized posts and GearCraft share one GA4 web stream.
+`site-analytics.js` loads the Google tag only on `https://sryimnoob.com` after a
+visitor opts in. Local previews and language redirects do not send page views.
+The choice is stored in `site_analytics` in local storage. Visitors can change it
+in **Privacy settings** in the footer or the GearCraft inspector. Turning it off
+disables this tag and removes its first-party analytics cookies.
+
+For new standalone pages, include the same deferred script and stylesheet as
+`index.html` and provide a footer for the settings button. For posts, run the
+generator as usual. To check a deployment, visit a post in a fresh browser,
+allow analytics and look for its localized path in GA4 Realtime.

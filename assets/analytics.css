@@ -1,0 +1,67 @@
+.analytics-settings {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#inspectorPanel .analytics-settings {
+  padding: .75rem;
+  color: var(--muted-foreground);
+}
+
+#analytics-panel {
+  position: fixed;
+  z-index: 60;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: min(24rem, 100% - 2rem);
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: 1rem 1.125rem;
+  background: var(--surface, var(--card));
+  color: var(--text, var(--foreground));
+  border: 1px solid var(--border);
+  border-radius: .875rem;
+  box-shadow: 0 6px 30px rgb(0 0 0 / 12%);
+  font-size: .9375rem;
+  line-height: 1.55;
+}
+
+#analytics-panel p {
+  margin: .375rem 0 .875rem;
+  color: var(--muted, var(--muted-foreground));
+  font-size: .875rem;
+}
+
+#analytics-panel a {
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#analytics-panel div {
+  display: flex;
+  gap: .625rem;
+}
+
+#analytics-panel button {
+  flex: 1;
+  min-height: 2.625rem;
+  padding: .25rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: .875rem;
+  cursor: pointer;
+  color: inherit;
+  background: var(--surface-alt, var(--secondary));
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+}
+
+#analytics-panel button:hover, #analytics-panel button:focus-visible {
+  border-color: var(--accent, var(--primary));
+}
