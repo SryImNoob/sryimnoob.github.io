@@ -54,6 +54,22 @@
     </div>
 
     <section class="post-list" id="postList">
+      <article class="post-card" data-slug="is-cartos-an-operating-system">
+        <div class="post-card-meta">
+          <time datetime="2027-01-01">2027-01-01</time>
+          <span>·</span>
+          <span>约 11 分钟阅读</span>
+        </div>
+        <a class="post-card-title" href="./posts/is-cartos-an-operating-system/zh/">CartOS 算操作系统吗？从一首没停的歌说起</a>
+        <p class="post-card-summary">在 CartOS 里，音乐应用退出后，歌还在放。顺着一次应用切换，看看谁在给前台派发事件、谁还持有上一页的位图、谁能打断死循环，再和 Linux、seL4、Android、CrossPoint Reader 做个对照。</p>
+        <div class="post-card-footer">
+          <div class="post-tags"><span class="tag-chip">CartOS</span><span class="tag-chip">Architecture</span><span class="tag-chip">Embedded</span><span class="tag-chip">E-Ink</span><span class="tag-chip">RISC-V</span></div>
+          <div class="post-lang-links">
+            <a class="post-lang-link primary" href="./posts/is-cartos-an-operating-system/zh/">中文</a>
+            <a class="post-lang-link" href="./posts/is-cartos-an-operating-system/en/">EN</a>
+          </div>
+        </div>
+      </article>
       <article class="post-card" data-slug="why-i-designed-inkbook">
         <div class="post-card-meta">
           <time datetime="2026-12-30">2026-12-30</time>
@@ -99,6 +115,48 @@
       'use strict';
 
       const POSTS = [
+  {
+    "slug": "is-cartos-an-operating-system",
+    "date": "2027-01-01",
+    "updated": "2027-01-01",
+    "tags": [
+      "CartOS",
+      "Architecture",
+      "Embedded",
+      "E-Ink",
+      "RISC-V"
+    ],
+    "zh": {
+      "title": "CartOS 算操作系统吗？从一首没停的歌说起",
+      "subtitle": "按一下 Home，看看谁调度线程，谁为位图分配内存，以及我为什么把 README 里的「微内核」改成了「应用运行核心」。",
+      "summary": "在 CartOS 里，音乐应用退出后，歌还在放。顺着一次应用切换，看看谁在给前台派发事件、谁还持有上一页的位图、谁能打断死循环，再和 Linux、seL4、Android、CrossPoint Reader 做个对照。",
+      "tags": [
+        "CartOS",
+        "Architecture",
+        "Embedded",
+        "E-Ink",
+        "RISC-V"
+      ],
+      "series": "跨项目架构笔记",
+      "readingMinutes": 11,
+      "url": "./posts/is-cartos-an-operating-system/zh/"
+    },
+    "en": {
+      "title": "Is CartOS an Operating System? Follow the Music",
+      "subtitle": "One press of the Home key explains why CartOS has two levels of scheduling, what a 24 KiB reader does with 4 MiB, and why I took “microkernel” out of the project description.",
+      "summary": "The music app has exited, but the song keeps playing. Following a single app switch through CartOS reveals who schedules the work, who pays for the pixels, and how the design compares with Linux, seL4, Android, and CrossPoint Reader.",
+      "tags": [
+        "CartOS",
+        "Architecture",
+        "Embedded",
+        "E-Ink",
+        "RISC-V"
+      ],
+      "series": "Cross-Project Architecture",
+      "readingMinutes": 11,
+      "url": "./posts/is-cartos-an-operating-system/en/"
+    }
+  },
   {
     "slug": "why-i-designed-inkbook",
     "date": "2026-12-30",
@@ -184,7 +242,7 @@
     }
   }
 ];
-      const ALL_TAGS = ["InkBook", "Binary Format", "Embedded", "C11", "E-Ink", "Architecture", "AFSM", "Vouch", "Concurrency"];
+      const ALL_TAGS = ["CartOS", "Architecture", "Embedded", "E-Ink", "RISC-V", "InkBook", "Binary Format", "C11", "AFSM", "Vouch", "Concurrency"];
 
       const UI = {
         zh: {

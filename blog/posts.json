@@ -1,5 +1,47 @@
 [
   {
+    "slug": "is-cartos-an-operating-system",
+    "date": "2027-01-01",
+    "updated": "2027-01-01",
+    "tags": [
+      "CartOS",
+      "Architecture",
+      "Embedded",
+      "E-Ink",
+      "RISC-V"
+    ],
+    "zh": {
+      "title": "CartOS 算操作系统吗？从一首没停的歌说起",
+      "subtitle": "按一下 Home，看看谁调度线程，谁为位图分配内存，以及我为什么把 README 里的「微内核」改成了「应用运行核心」。",
+      "summary": "在 CartOS 里，音乐应用退出后，歌还在放。顺着一次应用切换，看看谁在给前台派发事件、谁还持有上一页的位图、谁能打断死循环，再和 Linux、seL4、Android、CrossPoint Reader 做个对照。",
+      "tags": [
+        "CartOS",
+        "Architecture",
+        "Embedded",
+        "E-Ink",
+        "RISC-V"
+      ],
+      "series": "跨项目架构笔记",
+      "readingMinutes": 11,
+      "url": "./blog/posts/is-cartos-an-operating-system/zh/"
+    },
+    "en": {
+      "title": "Is CartOS an Operating System? Follow the Music",
+      "subtitle": "One press of the Home key explains why CartOS has two levels of scheduling, what a 24 KiB reader does with 4 MiB, and why I took “microkernel” out of the project description.",
+      "summary": "The music app has exited, but the song keeps playing. Following a single app switch through CartOS reveals who schedules the work, who pays for the pixels, and how the design compares with Linux, seL4, Android, and CrossPoint Reader.",
+      "tags": [
+        "CartOS",
+        "Architecture",
+        "Embedded",
+        "E-Ink",
+        "RISC-V"
+      ],
+      "series": "Cross-Project Architecture",
+      "readingMinutes": 11,
+      "url": "./blog/posts/is-cartos-an-operating-system/en/"
+    }
+  },
+  {
     "slug": "why-i-designed-inkbook",
     "date": "2026-12-30",
     "updated": "2026-12-30",

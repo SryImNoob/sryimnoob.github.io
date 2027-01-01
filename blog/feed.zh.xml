@@ -7,6 +7,13 @@
     <description>一条大河波浪宽，风吹稻花香两岸。</description>
     <language>zh-CN</language>
     <item>
+      <title>CartOS 算操作系统吗？从一首没停的歌说起</title>
+      <link>https://sryimnoob.com/blog/posts/is-cartos-an-operating-system/zh/</link>
+      <guid isPermaLink="true">https://sryimnoob.com/blog/posts/is-cartos-an-operating-system/zh/</guid>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
+      <description>在 CartOS 里，音乐应用退出后，歌还在放。顺着一次应用切换，看看谁在给前台派发事件、谁还持有上一页的位图、谁能打断死循环，再和 Linux、seL4、Android、CrossPoint Reader 做个对照。</description>
+    </item>
+    <item>
       <title>为什么给墨水屏造一个新电子书格式？拆解 InkBook（.ikb / .ikc）的二进制设计</title>
       <link>https://sryimnoob.com/blog/posts/why-i-designed-inkbook/zh/</link>
       <guid isPermaLink="true">https://sryimnoob.com/blog/posts/why-i-designed-inkbook/zh/</guid>
