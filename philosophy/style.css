@@ -169,6 +169,13 @@ dialog::backdrop{background:#211e2099}
 .studyDone{text-align:center}
 .crowd p+p{margin-top:10px}
 .crowd b{font-variant-numeric:tabular-nums}
+.kin{padding-top:4px}
+.kin p+p{margin-top:4px}
+.match label{display:grid;gap:8px;font-weight:700}
+.match input,.match select{width:100%;border:2px solid;border-radius:9px;padding:10px 12px;color:inherit;background:var(--surface);font:inherit;font-size:16px;min-height:44px}
+.match .code{font:700 15px/1.5 ui-monospace,monospace;word-break:break-all}
+.matchOut{display:grid;gap:10px}
+.matchOut[hidden]{display:none}
 .offer{background:var(--yellow)}
 .offer h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.03em}
 .offer .actions{justify-content:flex-start}

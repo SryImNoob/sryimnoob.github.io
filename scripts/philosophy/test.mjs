@@ -5,7 +5,8 @@ import {readFileSync} from 'node:fs'
 import {profile,points,types,axes} from '../../philosophy/types.mjs'
 import {portrait} from '../../philosophy/art.mjs'
 import {choice,interpret,note} from '../../philosophy/reading.mjs'
-import {prior,priorN,blend,addSheet,emptyCounts,crowdNotes} from '../../philosophy/crowd.mjs'
+import {prior,priorN,blend,addSheet,emptyCounts,crowdNotes,crowdPanel} from '../../philosophy/crowd.mjs'
+import {encodeAnswers,decodeAnswers,fineMatch,typeMatch,sheetMatch,codeHead} from '../../philosophy/match.mjs'
 const data=file=>JSON.parse(readFileSync(new URL(file,import.meta.url)))
 const qs=data('../../philosophy/questions.json')
 const input=t=>qs.map(q=>{
@@ -293,4 +294,39 @@ test('crowd prior sums to one and a prototype sheet has neighbors plus an opposi
   assert.ok(opposite.every(t=>t.total<0))
   const counts=addSheet(emptyCounts(),qs,answers)
   assert.equal(counts['快乐个体户'],1)
+  const html=crowdPanel(scored)
+  assert.match(html,/「唯物房东」/)
+  assert.match(html,/灵魂可以自由/)
+  assert.match(html,/你这张答卷在「/)
+  assert.match(html,/你偏向「/)
+})
+
+test('answer codes round-trip and fine match scores a sheet against itself',()=>{
+  const answers=input(types[9])
+  const code=encodeAnswers(answers)
+  assert.equal(code.startsWith(codeHead),true)
+  assert.equal(code.length,codeHead.length+36)
+  assert.deepEqual(decodeAnswers(code,qs).answers,answers)
+  assert.equal(decodeAnswers('PHTI-0.1.0-'+'1'.repeat(36),qs).error.includes('另一版'),true)
+  const same=fineMatch(qs,answers,answers)
+  assert.equal(same.core.score,100)
+  assert.equal(same.core.same+same.core.mid,15)
+  assert.equal(same.core.opp,0)
+  assert.ok(same.core.same>=5)
+  const other=fineMatch(qs,answers,input(types[15]))
+  assert.ok(other.core.score<100)
+  assert.ok(other.core.opp>0)
+})
+
+test('type portraits can miss each other, and a sheet can disagree with the type pair',()=>{
+  const judge=types.find(t=>t.name==='法外编外法官')
+  const builder=types.find(t=>t.name==='意义包工头')
+  assert.equal(typeMatch(judge,builder).clear,'none')
+  const close=typeMatch(types.find(t=>t.name==='意义包工头'),types.find(t=>t.name==='理想纵火犯'))
+  assert.ok(close.shared.length>0)
+  const scored=profile(qs,input(types[9]))
+  const fit=sheetMatch(scored,types[9])
+  assert.equal(fit.total,fit.max)
+  assert.equal(fit.hits,5)
+  assert.ok(sheetMatch(scored,types[15]).total<0)
 })

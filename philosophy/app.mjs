@@ -2,6 +2,7 @@ import {profile,ranks,valid,types} from './types.mjs'
 import {choice,note,interpret} from './reading.mjs'
 import {newStudy,restoreStudy,stopwatch,offerPanel,studyPanel,sendSubmission,readStats} from './study.mjs'
 import {blend,pct,crowdPanel,crowdNote} from './crowd.mjs'
+import {encodeAnswers,decodeAnswers,fineMatch,fineText,coarseText,matchPanel} from './match.mjs'
 import {portrait,tint} from './art.mjs'
 
 const $=s=>document.querySelector(s)
@@ -203,6 +204,7 @@ function report(){
       <details><summary>15 组核心题 · 查看全部</summary>${list(rows.slice(0,15))}</details>
       <details><summary>3 组探索题 · 不参与定型</summary>${extras.map(extraNote).join('')}${list(rows.slice(15))}</details>
     </section>
+    ${count()?matchPanel(encodeAnswers(answers)):''}
     <div class="actions center">${t?action:''}${acts('book','翻图鉴','btn')}${acts('reset','清空并重测')}</div></section>`)
   if(study?.sent)fillCrowd()
 }
@@ -284,7 +286,8 @@ function rules(){
   <p>15 组核心题分别取信念与选择的均值。每种人格有五个带方向的特征，权重依次为 3、2、2、1、1。按加权和找最贴近的类型。未答全的组不贡献分数，并列时最多展示三位主角。</p>
   <p>答全至少十组核心题且五组有净倾向，才尝试给出类型。人格和权重是创作设定，尚未经过真人样本验证。</p>
   <p>吐槽从你答全的核心题里挑。先看信念和情境选择反差最大的一组，同样大时优先看与人格更相关的题。没有反向时，会看旅费的动机和支持人格的选择。点题号可回看、改选。分享会带上报告开头的吐槽。</p>
-  <p>默认只在当前浏览器保存进度、生成报告。答题时本机会记下每题前台用时和改选次数。看完报告后可以自愿提交这轮选择、用时和改选次数，并查看这一型有多常见、近邻和反面。反馈可以之后再补，也可以不填。试测与访问统计各自独立。</p>
+  <p>默认只在当前浏览器保存进度、生成报告。答题时本机会记下每题前台用时和改选次数。看完报告后可以自愿提交这轮选择、用时和改选次数，并查看这一型有多常见、近邻和反面。近邻和反面会带上该型的一句说明，以及你这张卷为什么靠近或不合。反馈可以之后再补，也可以不填。试测与访问统计各自独立。</p>
+  <p>报告末尾可以复制带版本号的答卷串，和别人对一对。有对方的答卷串时，按 15 组核心题给出总分和同向组数。只知道对方性格时，先比两型的典型画像，再看你这张卷对上这一型。对照只在本机计算，不上传。</p>
   <p>答卷使用每轮随机编号，保存在 Cloudflare D1，90 天后按日清理，供本站改进测验。清空本机不会撤回已经提交的答卷。</p>
   ${acts('reset','清空并重测','btn')}</div>`)
 }
@@ -401,6 +404,24 @@ document.addEventListener('click',async e=>{
   case 'pair':showPair(profile(qs,answers).rows[n]);break
   case 'finish':modal.close();report();break
   case 'edit':edit=screen==='result';modal.close();go(n);break
+  case 'copyCode':{
+    const text=encodeAnswers(answers)
+    try{await navigator.clipboard.writeText(text);toast('答卷串已复制。')}catch{pop('复制答卷串','<p class="code">'+text+'</p>')}
+    break
+  }
+  case 'matchPeer':{
+    const out=$('#match-out')
+    if(!out)break
+    const raw=$('#peer-code')?.value||''
+    const picked=$('#peer-type')?.value||''
+    out.hidden=false
+    if(raw.trim()){
+      const decoded=decodeAnswers(raw,qs)
+      out.innerHTML=decoded.error?'<p>'+decoded.error+'</p>':fineText(fineMatch(qs,answers,decoded.answers))
+    }else out.innerHTML=coarseText(qs,answers,picked)
+    out.scrollIntoView({block:'nearest'})
+    break
+  }
   case 'share':{
     const {name,burn}=resultText()
     const text='我的哲学人格是「'+name+'」。'+burn+' 你呢？ https://sryimnoob.com/philosophy/'

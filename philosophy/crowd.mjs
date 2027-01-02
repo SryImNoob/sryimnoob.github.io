@@ -1,4 +1,4 @@
-import {profile,types} from './types.mjs'
+import {profile,types,axes} from './types.mjs'
 
 // Uniform random full sheets, ties split across leaders. Not a player census.
 export const priorN=300
@@ -54,6 +54,24 @@ export function crowdNotes(scored){
   return {near,opposite}
 }
 
+function pole(row,dir){
+  return axes[row.dim][dir>0?1:2]
+}
+function kinReason(type,kind){
+  const hits=type.terms.filter(term=>kind==='near'?term.points>0:term.points<0).slice(0,2)
+  if(!hits.length){
+    const row=type.terms[0].r
+    if(!row?.full)return '分数挨得近。最重的「'+type.terms[0].r?.name+'」这组还没答全。'
+    if(!row.score)return '分数挨得近。最重的「'+row.name+'」你落在中间。'
+    return '分数挨得近。最重的「'+row.name+'」上，你偏向「'+pole(row,row.score)+'」。'
+  }
+  if(kind==='near')return '你这张答卷'+hits.map(term=>'在「'+term.r.name+'」上也偏向「'+pole(term.r,term.r.score)+'」').join('，')+'。'
+  return hits.map(term=>'它在「'+term.r.name+'」上偏向「'+pole(term.r,-term.r.score)+'」，你偏向「'+pole(term.r,term.r.score)+'」。').join('')
+}
+function kinBlock(type,kind){
+  return `<div class="kin"><p><b>「${type.name}」</b>　${type.burn}</p><p class="sub">${kinReason(type,kind)}</p></div>`
+}
+
 export function crowdPanel(scored){
   const {leaders}=scored
   const {near,opposite}=crowdNotes(scored)
@@ -61,14 +79,14 @@ export function crowdPanel(scored){
     ?leaders.map(t=>'「'+t.name+'」大约占 <b data-share="'+t.name+'">…</b>').join('，')
     :'暂不定型大约占 <b data-share="暂不定型">…</b>'
   const nearLabel=leaders.length?'和你这份答卷最接近的还有':'最接近的是'
-  const oppositeText=opposite.length
-    ?'和你最不对盘的是'+opposite.map(t=>'「'+t.name+'」').join('、')+'。'
-    :'这份答卷里，没有哪个型明显站在对面。'
+  const oppositeHead=opposite.length?'和你最不对盘的是：':'这份答卷里，没有哪个型明显站在对面。'
   return `<section class="box reportPanel crowd" aria-labelledby="crowd-title">
     <h2 id="crowd-title">提交后的对照</h2>
     <p>${share}。</p>
-    <p>${nearLabel}：${near.map(t=>'「'+t.name+'」').join('、')}。</p>
-    <p>${oppositeText}</p>
+    <p>${nearLabel}：</p>
+    ${near.map(type=>kinBlock(type,'near')).join('')}
+    <p>${oppositeHead}</p>
+    ${opposite.map(type=>kinBlock(type,'far')).join('')}
     <p class="sub" data-crowd-note>正在读取占比…</p>
   </section>`
 }
