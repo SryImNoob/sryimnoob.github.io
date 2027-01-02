@@ -1,5 +1,6 @@
 import {profile,ranks,valid,types} from './types.mjs'
 import {choice,note,interpret} from './reading.mjs'
+import {newStudy,restoreStudy,invitation,stopwatch,studyPanel,sendSubmission} from './study.mjs'
 import {portrait,tint} from './art.mjs'
 
 const $=s=>document.querySelector(s)
@@ -15,7 +16,14 @@ const asides=[
 let qs=[],answers=[],pos=0,screen='home',edit=false,timer,posterUrl='',posterFile=null
 // Do not apply picks made in the old situations to the revised questions.
 const revised=[2,25]
-let pending=[],resume=null
+let pending=[],resume=null,study=null,submitting=null
+const watch=stopwatch()
+function resumeWatch(){
+  if(screen==='quiz'&&!document.hidden&&!modal.open)watch.start(study,pos)
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){watch.stop();if(study)save()}else resumeWatch()
+})
 const ios=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 const holdSave=()=>ios()||/MicroMessenger|QQ\//i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches
 function dropPoster(){
@@ -31,7 +39,7 @@ function toast(text){
   timer=setTimeout(()=>$('#toast').textContent='',2700)
 }
 function save(){
-  try{localStorage.setItem(storageKey,JSON.stringify({answers,pos,edition:3,pending,resume}))}catch{toast('本次可答，浏览器未保存进度')}
+  try{localStorage.setItem(storageKey,JSON.stringify({answers,pos,edition:3,pending,resume,study}))}catch{toast('本次可答，浏览器未保存进度')}
 }
 function load(){
   let last
@@ -39,6 +47,7 @@ function load(){
   answers=qs.map((q,i)=>valid(q,last?.answers?.[i])?last.answers[i]:null)
   pos=Number.isInteger(last?.pos)&&qs[last.pos]?last.pos:0
   if(last?.edition===3){
+    study=restoreStudy(last.study)
     pending=revised.filter(i=>answers[i]===null&&Array.isArray(last.pending)&&last.pending.includes(i))
     resume=Number.isInteger(last.resume)&&qs[last.resume]?last.resume:null
   }else if(last){
@@ -48,12 +57,15 @@ function load(){
   }
 }
 function paint(state,html){
+  watch.stop()
   screen=state
   app.innerHTML=html
   app.focus({preventScroll:true})
   window.scrollTo(0,0)
+  resumeWatch()
 }
 function pop(title,html){
+  watch.stop()
   $('#modal-title').textContent=title;$('#contents').innerHTML=html
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
@@ -69,6 +81,7 @@ function home(){
       <div class="startArea">
         <div class="actions">${acts(n===36?'report':'play',label+' <span class="arrow">→</span>','btn primary')}${n?acts('reset','重新来过'):''}</div>
         <div class="num">36 道题　/　16 种人格　/　约 6 分钟</div>
+        ${study||(!n&&!pending.length)?invitation(study):''}
       </div>
     </div>
     <div class="art">${portrait()}<span class="sticker">我思故我累。</span></div>
@@ -97,9 +110,11 @@ function quiz(){
     </section>`)
 }
 function go(n){
-  pos=n;save();quiz()
+  watch.stop();pos=n;save();quiz()
 }
 function next(){
+  watch.stop()
+  if(study&&(pos===35||count()===36))study.finished=true
   if(pending.includes(pos)){
     pending=pending.filter(i=>i!==pos)
     if(!edit&&pending.length)return go(pending[0])
@@ -156,7 +171,8 @@ function report(){
      <div class="trace">${pairLink(spot)}<span>${traceLabel(spot)}</span></div>
      </div><div class="portrait">${portrait(t.id)}</div></div>
      <div class="share"><div class="actions center">${acts('poster','保存人格卡 ↓','btn primary')}${acts('share','复制结果','btn')}</div>
-       <p class="sub">图片和复制的文字都会带上面这句吐槽。</p></div>
+       <p class="sub">图片和复制的文字都会带上面这句吐槽。</p>
+       ${study?.finished&&!study.sent?acts('toStudy','去填试测反馈 ↓'):''}</div>
      <article class="box reportPanel"><h2>怎么就说到你了？</h2>
      ${evidence.map(e=>snippet(e.r,e.text,tied?e.type:null)).join('')}
      ${ask?'<p class="rule"><b>追问一句</b>　'+ask+'</p>':''}</article>`
@@ -177,6 +193,7 @@ function report(){
       <details><summary>15 组核心题 · 查看全部</summary>${list(rows.slice(0,15))}</details>
       <details><summary>3 组探索题 · 不参与定型</summary>${extras.map(extraNote).join('')}${list(rows.slice(15))}</details>
     </section>
+    ${count()?studyPanel(study,qs):''}
     <div class="actions center">${t?action:''}${acts('book','翻图鉴','btn')}${acts('reset','清空并重测')}</div></section>`)
 }
 function resultText(){
@@ -257,23 +274,62 @@ function rules(){
   <p>15 组核心题分别取信念与选择的均值。每种人格有五个带方向的特征，权重依次为 3、2、2、1、1。按加权和找最贴近的类型。未答全的组不贡献分数，并列时最多展示三位主角。</p>
   <p>答全至少十组核心题且五组有净倾向，才尝试给出类型。人格和权重是创作设定，尚未经过真人样本验证。</p>
   <p>吐槽从你答全的核心题里挑。先看信念和情境选择反差最大的一组，同样大时优先看与人格更相关的题。没有反向时，会看旅费的动机和支持人格的选择。点题号可回看、改选。分享会带上报告开头的吐槽。</p>
-  <p>答题进度保存在当前浏览器。网页不向服务器提交答案。下方可清空本机记录。</p>
+  <p>默认只在当前浏览器保存进度、生成报告。自愿参加试测后，本机会记录每题前台用时和改选次数。只有点击「同意并提交答卷」才上传本轮选择、用时、改选次数和所填反馈。试测与访问统计各自独立。</p>
+  <p>答卷使用每轮随机编号，保存在 Cloudflare D1，90 天后按日清理，供本站改进测验。清空本机不会撤回已经提交的答卷。</p>
   ${acts('reset','清空并重测','btn')}</div>`)
+}
+document.addEventListener('change',e=>{
+  if(e.target.id!=='join-study')return
+  if(!e.target.checked&&study){study=null;save();home()}
+  // Opt-in takes effect when the player starts the quiz.
+})
+function joinStudy(){
+  try{study=newStudy();save()}catch{toast('当前浏览器暂时无法参与试测，仍可正常答题。')}
+}
+async function submitStudy(button){
+  if(!study?.finished||study.sent||submitting)return
+  const current=study,panel=button.closest('.pilot')
+  submitting=current
+  const status=panel.querySelector('[role=status]')
+  status.textContent='正在提交…'
+  panel.querySelectorAll('button,input,select').forEach(el=>el.disabled=true)
+  try{
+    await sendSubmission(panel,current,answers)
+    if(study!==current)return
+    current.sent=true
+    $('[data-do=toStudy]')?.remove()
+    save()
+    if(screen==='result')$('.pilot')?.replaceWith(Object.assign(document.createElement('p'),
+      {className:'sub studyDone',textContent:'本轮已提交，谢谢你！之后改选只会更新本机报告。'}))
+    toast('已收到这份答卷，谢谢你！')
+  }catch{
+    status.textContent='未能确认提交，请稍后重试。同一轮只记一次，不影响本机报告。'
+    panel.querySelectorAll('button,input,select').forEach(el=>el.disabled=false)
+  }finally{if(submitting===current)submitting=null}
 }
 document.addEventListener('click',async e=>{
  const target=e.target.closest('[data-do]')
  if(!target)return
  const [op,id]=target.dataset.do.split('-'),n=Number(id)
  switch(op){
-  case 'play': edit=false;pos=pending[0]??pos;quiz();break
+  case 'play':
+    if(!count()&&$('#join-study')?.checked&&!study)joinStudy()
+    edit=false;pos=pending[0]??pos;quiz();break
+  case 'toStudy':$('.pilot')?.scrollIntoView({block:'start'});break
+  case 'submitStudy':await submitStudy(target);break
+  case 'leaveStudy':$('[data-do=toStudy]')?.remove();study=null;save();target.closest('.pilot').remove();toast('已退出试测，本机报告保留。');break
   case 'home': home();break
   case 'vote':
-    if(screen==='quiz'&&valid(qs[pos],n)){answers[pos]=n;next()}break
+    if(screen==='quiz'&&valid(qs[pos],n)){
+      if(study&&!study.sent&&answers[pos]!==null&&answers[pos]!==n)study.edits[pos]=Math.min(99,study.edits[pos]+1)
+      answers[pos]=n;next()
+    }break
   case 'back':go(Math.max(0,pos-1));break
   case 'next':next();break
-  case 'reset':pop('确定从头来过？','<p>本机的答案和报告会一起清空。</p><br><div class="actions">'+acts('clear','清空，重来','btn primary')+acts('close','先留着')+'</div>');break
+  case 'reset':pop('确定从头来过？','<p>本机的答案和报告会一起清空。已提交的答卷不受影响。</p>'+invitation(null,'join-again')+'<br><div class="actions">'+acts('clear','清空，重来','btn primary')+acts('close','先留着')+'</div>');break
   case 'clear':
-    answers.fill(null);pending=[];resume=null;edit=false;pos=0;try{localStorage.removeItem(storageKey)}catch{}
+    study=null;submitting=null;answers.fill(null);pending=[];resume=null;edit=false;pos=0;try{localStorage.removeItem(storageKey)}catch{}
+    if($('#join-again')?.checked)joinStudy()
     modal.close();quiz();break
   case 'report':report();break
   case 'missing':go(Math.max(0,answers.indexOf(null)));break
@@ -294,7 +350,7 @@ document.addEventListener('click',async e=>{
   case 'sharePoster':try{await sharePoster()}catch{toast('可以长按图片保存到相册。')}break
  }
 })
-modal.addEventListener('close',dropPoster)
+modal.addEventListener('close',()=>{dropPoster();resumeWatch()})
 async function init(){
  const r=await fetch('./questions.json',{cache:'no-cache'})
  if(!r.ok)throw Error('题库加载失败')

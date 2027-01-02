@@ -148,3 +148,22 @@ dialog::backdrop{background:#211e2099}
 .jumpItem:hover{background:#fff0af}
 .jumpItem + .btn{margin-top:20px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.studyInvite{max-width:26em;text-align:left}
+.studyInvite label,.unclear{display:flex;align-items:center;gap:9px;min-height:42px;font-weight:700;cursor:pointer}
+.studyInvite small{font-weight:500;color:var(--muted)}
+.studyInvite .sub{display:block;line-height:1.5}
+.studyInvite input,.unclear input{flex-shrink:0;margin:0;accent-color:var(--text);width:19px;height:19px}
+.pilot{background:var(--surface);min-width:0}
+.pilot fieldset{margin:0;padding:0;border:0;min-width:0}
+.pilot label,.pilot legend{font-weight:700}
+.pilot select{display:block;margin-top:8px;width:100%;border:2px solid;border-radius:9px;padding:10px 12px;color:inherit;background:var(--surface);font:inherit;font-size:16px;min-height:44px}
+.rating{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 5px}
+.rating label{position:relative;cursor:pointer}
+.rating input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.rating span{display:grid;place-items:center;min-height:44px;border:2px solid;border-radius:9px}
+.rating input:checked+span{background:var(--yellow);box-shadow:2px 2px 0}
+.rating input:focus-visible+span{outline:3px solid #5249cc;outline-offset:3px}
+.pilot .unclear{font-size:14px;font-weight:500;border-bottom:1px solid #e1ddd4}
+.pilot [role=status]:empty{display:none}
+.studyDone{text-align:center}
