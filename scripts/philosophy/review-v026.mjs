@@ -54,6 +54,7 @@ console.log('单题预览',{pairs:partial.core.length,undefinedLabels:panel.spli
 
 const db=new DatabaseSync(':memory:')
 db.exec(readFileSync(new URL('./collector/migrations/0001_responses.sql',import.meta.url),'utf8'))
+db.exec(readFileSync(new URL('./collector/migrations/0002_daily_counts.sql',import.meta.url),'utf8'))
 let queries=0,rows=0
 function wrap(stmt,args=[]){
   return {
@@ -62,14 +63,13 @@ function wrap(stmt,args=[]){
     all(){
       const results=stmt.all(...args)
       queries++
-      rows+=results.length
+      rows+=results.filter(row=>Object.hasOwn(row,'payload')).length
       return {success:true,results}
     }
   }
 }
 const env={DB:{prepare:sql=>wrap(db.prepare(sql))},SUBMITS:{limit:async()=>({success:true})}}
-function request(data){
-  const path=data?'responses':'stats'
+function request(data,path=data?'responses':'stats'){
   return worker.fetch(new Request('https://example.test/v1/'+path,{
     method:data?'POST':'GET',headers:{Origin:'https://sryimnoob.com','Content-Type':'application/json'},
     body:JSON.stringify(data)
@@ -79,7 +79,8 @@ const form={id:crypto.randomUUID(),quiz,consent:true,answers:qs.map(()=>0),
   seconds:qs.map(()=>3),edits:qs.map(()=>0),first:null,rating:null,highlight:null,unclear:[]}
 const count=()=>db.prepare('SELECT count(*) n FROM responses').get().n
 try{
-  const initial=await request(form)
+  const {first,rating,highlight,unclear,...sheet}=form
+  const initial=await request(sheet)
   const edits=form.answers.slice()
   edits[14]=4
   const changed=await request({...form,answers:edits,rating:5})
@@ -89,7 +90,7 @@ try{
   db.exec("UPDATE responses SET received_day=date('now','-90 days')")
   await worker.scheduled({},env)
   const expired=count()
-  const late=await request({...form,rating:3})
+  const late=await request({id:form.id,quiz,first,rating:3,highlight,unclear},'feedback')
   console.log('过期后补反馈',{expired,late:late.status,remaining:count()})
 
   db.exec('DELETE FROM responses')
@@ -100,6 +101,9 @@ try{
     if(![100,500,1000,5000].includes(i))continue
     queries=rows=0
     const stats=await (await request()).json()
-    console.log('一次统计读取',{sheets:i,returned:stats.n,queries,rows})
+    console.log('新增后统计',{sheets:i,eligible:stats.n,queries,answerRows:rows})
+    queries=rows=0
+    await request()
+    console.log('重复统计',{queries,answerRows:rows})
   }
 }finally{db.close()}

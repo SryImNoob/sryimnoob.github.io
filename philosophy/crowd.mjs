@@ -1,4 +1,4 @@
-import {profile,types,axes} from './types.mjs'
+import {profile,types,axes,minCore} from './types.mjs'
 
 // Uniform random full sheets, ties split across leaders. Not a player census.
 export const priorN=300
@@ -28,8 +28,8 @@ export function emptyCounts(){
   return Object.fromEntries(names.map(name=>[name,0]))
 }
 
-export function addSheet(counts,questions,answers){
-  const {leaders}=profile(questions,answers)
+export function addSheet(counts,questions,answers,scored=profile(questions,answers)){
+  const {leaders}=scored
   if(!leaders.length)counts['暂不定型']+=1
   else for(const type of leaders)counts[type.name]+=1/leaders.length
   return counts
@@ -47,6 +47,7 @@ export function pct(share){
 
 export function crowdNotes(scored){
   const {ranking,leaders}=scored
+  if(scored.core.length<minCore||ranking[0].total<=0)return {near:[],opposite:[]}
   const lead=new Set(leaders.map(t=>t.id))
   const near=ranking.filter(t=>!lead.has(t.id)).slice(0,3)
   const floor=Math.min(...ranking.map(t=>t.total))
@@ -61,7 +62,7 @@ function kinReason(type,kind){
   const hits=type.terms.filter(term=>kind==='near'?term.points>0:term.points<0).slice(0,2)
   if(!hits.length){
     const row=type.terms[0].r
-    if(!row?.full)return '分数挨得近。最重的「'+type.terms[0].r?.name+'」这组还没答全。'
+    if(!row?.full)return '这型最看重的一组还没答全，暂时只能参考其余线索。'
     if(!row.score)return '分数挨得近。最重的「'+row.name+'」你落在中间。'
     return '分数挨得近。最重的「'+row.name+'」上，你偏向「'+pole(row,row.score)+'」。'
   }
@@ -74,6 +75,7 @@ function kinBlock(type,kind){
 
 export function crowdPanel(scored){
   const {leaders}=scored
+  if(scored.core.length<minCore)return ''
   const {near,opposite}=crowdNotes(scored)
   const share=leaders.length
     ?leaders.map(t=>'「'+t.name+'」大约占 <b data-share="'+t.name+'">…</b>').join('，')
@@ -83,7 +85,7 @@ export function crowdPanel(scored){
   return `<section class="box reportPanel crowd" aria-labelledby="crowd-title">
     <h2 id="crowd-title">提交后的对照</h2>
     <p>${share}。</p>
-    <p>${nearLabel}：</p>
+    ${near.length?'<p>'+nearLabel+'：</p>':'<p>各型都缺少明确支持，暂不列近邻。</p>'}
     ${near.map(type=>kinBlock(type,'near')).join('')}
     <p>${oppositeHead}</p>
     ${opposite.map(type=>kinBlock(type,'far')).join('')}

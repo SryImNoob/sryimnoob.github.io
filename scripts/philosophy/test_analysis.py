@@ -44,6 +44,17 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(axes[0][13:16],[3,2,'66.7%'])
         self.assertEqual(sum(sum(row[2:]) for row in matrix),5)
 
+    def test_preview_exclusions_do_not_inflate_skips(self):
+        form = dict(quiz=self.sample['quiz'], consent=True, answers=[2]*36, seconds=[None]*36,
+                    edits=[0]*36, first=None, rating=None, highlight=None, unclear=[])
+        missing = dict(form, answers=[None]+[2]*35)
+        skipped = dict(missing, seconds=[0]*36)
+        preview = dict(skipped, answers=[2]+[None]*35)
+        report = score([form, missing, skipped, preview])
+        self.assertEqual(report['excluded'], 2)
+        self.assertEqual(len(report['rows']), 2)
+        self.assertEqual(tables(report)['items'][2][0][3:5], [1, 1])
+
     def test_empty_and_private_output(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)

@@ -40,7 +40,8 @@ def from_database():
     cursor = 0
     while cursor < end:
         rows = query(f'SELECT seq,payload FROM responses WHERE seq>{int(cursor)} '
-                     f'AND seq<={int(end)} ORDER BY seq LIMIT 500')
+                     f"AND seq<={int(end)} AND received_day>date('now','-90 days') "
+                     'ORDER BY seq LIMIT 500')
         if not rows:
             break
         for row in rows:
@@ -158,6 +159,8 @@ def tables(data):
     cross=sum(x[6] for x in axes)
     stats=[('纳入答卷',n),('36 题全答',complete),('暂不定型',distribution['暂不定型']),
            ('并列',ties),('18 轴有效配对',total),('反向',cross),('反向率',pct(cross,total))]
+    if data.get('excluded'):
+        stats.append(('旧版预览等未达提交条件的答卷（筛选首次前排除）',data['excluded']))
     feedback=[['首次作答',label,first[key]] for key,label in [(True,'是'),(False,'否'),(None,'未填')]]
     feedback.extend(['认同度',str(i) if i else '未填',ratings[i]] for i in [1,2,3,4,5,None])
     titles=['人格总结','信念反差','选择分析','追问','都没戳中','未填']

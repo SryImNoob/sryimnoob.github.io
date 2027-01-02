@@ -48,6 +48,7 @@ export function points(q,x){
   if(q.id===13)return x<2?1:-1
   return (2-x)*q.sign
 }
+export const minCore=10
 export function profile(questions,answers){
   const rows=axes.map(([name],dim)=>({dim,name}))
   questions.forEach((q,i)=>{
@@ -74,6 +75,6 @@ export function profile(questions,answers){
     return {...type,terms,total:terms.reduce((n,x)=>n+x.points,0)}
   }).sort((a,b)=>b.total-a.total)
   const leaders=ranking.filter(t=>t.total===ranking[0].total)
-  const enough=core.length>=10&&strength>=5&&ranking[0].total>0&&leaders.length<=3
+  const enough=core.length>=minCore&&strength>=5&&ranking[0].total>0&&leaders.length<=3
   return {rows,ranking,core,leaders:enough?leaders:[],strength}
 }

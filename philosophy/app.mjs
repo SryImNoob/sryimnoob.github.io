@@ -1,6 +1,7 @@
 import {profile,ranks,valid,types} from './types.mjs'
 import {choice,note,interpret} from './reading.mjs'
-import {newStudy,restoreStudy,stopwatch,offerPanel,studyPanel,sendSubmission,readStats} from './study.mjs'
+import {newStudy,restoreStudy,stopwatch,offerPanel,studyPanel,sendSubmission,sendFeedback,canRate,readStats} from './study.mjs'
+import {readiness} from './submission.mjs'
 import {blend,pct,crowdPanel,crowdNote} from './crowd.mjs'
 import {encodeAnswers,decodeAnswers,fineMatch,fineText,coarseText,matchPanel} from './match.mjs'
 import {portrait,tint} from './art.mjs'
@@ -19,6 +20,8 @@ let qs=[],answers=[],pos=0,screen='home',edit=false,timer,posterUrl='',posterFil
 // Do not apply picks made in the old situations to the revised questions.
 const revised=[2,25]
 let pending=[],resume=null,study=null,submitting=null
+let viewingOriginal=false
+const shownAnswers=()=>viewingOriginal?study.kept.answers:answers
 const watch=stopwatch()
 function resumeWatch(){
   if(screen==='quiz'&&!document.hidden&&!modal.open)watch.start(study,pos)
@@ -60,6 +63,7 @@ function load(){
 }
 function paint(state,html){
   watch.stop()
+  if(state!=='result')viewingOriginal=false
   screen=state
   app.innerHTML=html
   app.focus({preventScroll:true})
@@ -146,11 +150,12 @@ function list(rows){
   return `<div class="axis axisTitle"><span>看原题 ↓</span><span>嘴上相信</span><span>情境选择</span></div>`+rows.map(r=>`<div class="axis ${r.status==='反向'?'changed':''}">${acts('pair-'+r.dim,r.name,'')}<span>${choice(r,'B')}</span><span>${choice(r,'A')}</span></div>`).join('')
 }
 function showPair(r){
+  const answers=shownAnswers()
   const text=['B','A'].map(t=>{
     const id=r[t+'id'],q=qs[id],x=answers[id]
     return `<div class="dlgBody"><b>${pad(q.id)} · ${q.title}</b><p>${q.text}</p>
     ${q.options.map((opt,i)=>'<p class="sub">'+('甲乙丙丁'[i])+'　'+opt+'</p>').join('')}
-    <span class="chip">${x==null?'跳过':q.id===13?'选'+'甲乙丙丁'[x]:ranks[x]}</span>　${acts('edit-'+id,'改答案 ↗')}</div>`
+    <span class="chip">${x==null?'跳过':q.id===13?'选'+'甲乙丙丁'[x]:ranks[x]}</span>　${viewingOriginal?'':acts('edit-'+id,'改答案 ↗')}</div>`
   })
   const reading=note(r,answers)
   const quote=reading?`<p class="rule">${reading.burn}${reading.text??''}</p>`:''
@@ -160,20 +165,44 @@ function ensureStudy(){
   if(study)return
   try{study=newStudy();save()}catch{toast('当前浏览器暂时无法记录试测进度，仍可正常答题。')}
 }
-function report(){
+function report(original=false){
   edit=false
   if(count()){
     ensureStudy()
     if(study)study.finished=true
   }
-  const scored=profile(qs,answers)
+  const changed=study?.sent&&study.kept&&study.kept.answers.some((v,i)=>v!==answers[i])
+  viewingOriginal=!!(original&&changed)
+  const sheet=shownAnswers()
+  const scored=profile(qs,sheet)
+  const {unseen,missing,ready}=readiness(scored,sheet,study?.elapsed,study?.skipped)
+  const canSubmit=study&&!study.sent&&ready
+  const canReview=canRate(study,sheet)
+  let banner='',panel=''
+  if(changed){
+    const names=profile(qs,study.kept.answers).leaders.map(t=>t.name).join(' × ')||'暂不定型'
+    banner=viewingOriginal
+      ?`<div class="box reportPanel"><b>已提交的报告 · 只读</b><p>本机改选已保留。这里的反馈只对应提交时的答案。</p>${acts('report','返回改选后的报告','btn')}</div>`
+      :`<div class="box reportPanel"><b>这是改选后的本机报告</b><p>提交时是「${names}」。改选没有上传。切回原报告可以查看提交时的对照。</p>${acts('original','查看已提交的报告','btn')}</div>`
+  }
+  if(study?.sent){
+    if(!changed||viewingOriginal){
+      if(study.kept)panel=crowdPanel(scored)
+      panel+=studyPanel(study,qs,sheet)
+    }
+  }else if(canSubmit){
+    panel=offerPanel(scored.leaders,sheet.filter(a=>a===null).length)
+  }else if(count()&&study){
+    const why=unseen?'还有 '+unseen+' 题需要确认，可以作答或点跳过。':'再答全 '+missing+' 组核心题就能提交。'
+    panel=`<div class="box reportPanel"><b>当前是本机预览</b><p>${why}确认全部题目并答全至少 10 组核心题后，可以自愿参加试测。</p>${acts('continueStudy',unseen?'继续看题':'补答核心题','btn')}</div>`
+  }
   const {rows,core,leaders,strength}=scored
-  const {cross,evidence,spot,burn,ask}=interpret(scored,answers)
+  const {cross,evidence,spot,burn,ask}=interpret(scored,sheet)
   const t=leaders[0],tied=leaders.length>1
   const head=leaders.map(t=>'<span>'+t.name+'</span>').join(' × ')
   const extras=rows.slice(15).filter(r=>r.status==='反向')
   const left=answers.indexOf(null)
-  const action=left>=0?acts('missing','补答剩余 '+(36-count())+' 题 →','btn primary'):acts('jump','回看答案','btn')
+  const action=viewingOriginal?'':left>=0?acts('missing','补答剩余 '+(36-count())+' 题 →','btn primary'):acts('jump','回看答案','btn')
   const mottos=leaders.filter(type=>type.burn&&type.burn!==burn)
   const verdict=t?`<div class="box reportHero" style="--accent:${tint(t.id)}">
      <div><span class="tag">PHTI · ${tied?'并列主角':'NO. '+pad(t.id+1)}</span>
@@ -183,7 +212,7 @@ function report(){
      </div><div class="portrait">${portrait(t.id)}</div></div>
      <div class="share"><div class="actions center">${acts('poster','保存人格卡 ↓','btn primary')}${acts('share','复制结果','btn')}</div>
        <p class="sub">${mottos.length?'人格卡带上面两句。复制的文字带的是当场这句吐槽。':'图片和复制的文字都会带上面这句吐槽。'}</p>
-       ${count()&&!study?.noted?acts('toStudy',study?.sent?'去补一句反馈 ↓':'去看对照 ↓'):''}</div>
+       ${canSubmit||canReview?acts('toStudy',canReview?'去补一句反馈 ↓':'去看对照 ↓'):''}</div>
      <article class="box reportPanel"><h2>怎么就说到你了？</h2>
      ${evidence.map(e=>snippet(e.r,e.text,tied?e.type:null)).join('')}
      ${ask?'<p class="rule"><b>追问一句</b>　'+ask+'</p>':''}</article>`
@@ -193,24 +222,24 @@ function report(){
      <div class="actions">${action}</div></div>`
   const shown=new Set(evidence.map(e=>e.r))
   const donated=core.find(r=>r.key==='M6'&&!shown.has(r))
-  const extraNote=r=>snippet(r,note(r,answers).burn)
-  paint('result',`<section class="report">${verdict}
-    ${study?.sent?crowdPanel(profile(qs,study.kept?.answers||answers)):count()?offerPanel(leaders):''}
-    ${count()?studyPanel(study,qs):''}
+  const extraNote=r=>snippet(r,note(r,sheet).burn)
+  paint('result',`<section class="report">${banner}${verdict}
+    ${panel}
     <section class="box reportPanel">
       <h2>口供对得上吗？</h2>
       <p>答全的 ${core.length} 组核心题里，${core.filter(r=>r.status==='同向').length} 组同向，${cross.length} 组反向，${core.filter(r=>r.status==='含中间项').length} 组有中间项。</p>
       ${cross.filter(r=>!shown.has(r)&&r!==donated).map(extraNote).join('')}
-      ${donated?snippet(donated,note(donated,answers).text):''}
+      ${donated?snippet(donated,note(donated,sheet).text):''}
       <p class="sub">换了情境，答案也可能换。这里比较的是你预想的选择，不能替你证明实际会怎么做。</p>
       <details><summary>15 组核心题 · 查看全部</summary>${list(rows.slice(0,15))}</details>
       <details><summary>3 组探索题 · 不参与定型</summary>${extras.map(extraNote).join('')}${list(rows.slice(15))}</details>
     </section>
-    ${count()?matchPanel(encodeAnswers(answers)):''}
-    <div class="actions center">${t?action:''}${acts('book','翻图鉴','btn')}${acts('reset','清空并重测')}</div></section>`)
-  if(study?.sent)fillCrowd()
+    ${count()&&!viewingOriginal?matchPanel(encodeAnswers(sheet)):''}
+    <div class="actions center">${t?action:''}${acts('book','翻图鉴','btn')}${viewingOriginal?acts('report','返回改选后的报告','btn'):acts('reset','清空并重测')}</div></section>`)
+  if($('.crowd'))fillCrowd()
 }
 function resultText(){
+  const answers=shownAnswers()
   const scored=profile(qs,answers)
   const {cross,burn}=interpret(scored,answers)
   const name=scored.leaders.map(t=>t.name).join(' × ')
@@ -309,7 +338,7 @@ function rules(){
   <p>15 组核心题分别取信念与选择的均值。每种人格有五个带方向的特征，权重依次为 3、2、2、1、1。按加权和找最贴近的类型。未答全的组不贡献分数，并列时最多展示三位主角。</p>
   <p>答全至少十组核心题且五组有净倾向，才尝试给出类型。人格和权重是创作设定，尚未经过真人样本验证。</p>
   <p>报告先放这一型的固定吐槽，再放从答卷里挑出的当场吐槽。当场这句先看信念和情境选择反差最大的一组，同样大时优先看与人格更相关的题。没有反向时，会看旅费的动机和支持人格的选择。点题号可回看、改选。人格卡带这两句。复制结果带的是当场这句。</p>
-  <p>默认只在当前浏览器保存进度、生成报告。答题时本机会记下每题前台用时和改选次数。看完报告后可以自愿提交这轮选择、用时和改选次数，并查看这一型有多常见、近邻和反面。近邻和反面会带上该型的一句说明，以及你这张卷为什么靠近或不合。反馈可以之后再补，也可以不填。试测与访问统计各自独立。</p>
+  <p>默认只在当前浏览器保存进度、生成报告。答题时本机会记下每题前台用时和改选次数。逐题作答或跳过、答全至少十组核心题后，可以自愿提交这轮选择、用时和改选次数，并查看这一型有多常见、近邻和反面。近邻和反面会带上该型的一句说明，以及你这张卷为什么靠近或不合。反馈可以之后再补，也可以不填。改选只留在本机，补评请回到提交时的报告。试测与访问统计各自独立。</p>
   <p>报告末尾可以复制带版本号的答卷串，和别人对一对。有对方的答卷串时，按 15 组核心题给出总分和同向组数。只知道对方性格时，先比两型的典型画像，再看你这张卷对上这一型。对照只在本机计算，不上传。</p>
   <p>答卷使用每轮随机编号，保存在 Cloudflare D1，90 天后按日清理，供本站改进测验。清空本机不会撤回已经提交的答卷。</p>
   ${acts('reset','清空并重测','btn')}</div>`)
@@ -324,7 +353,7 @@ function readFeedback(panel){
   }
 }
 async function submitStudy(button){
-  if(!study?.finished||study.sent||submitting)return
+  if(!study?.finished||study.sent||submitting||!readiness(profile(qs,answers),answers,study.elapsed,study.skipped).ready)return
   const current=study,panel=button?.closest('.pilot')||$('.pilot')
   if(!panel)return
   submitting=current
@@ -334,21 +363,19 @@ async function submitStudy(button){
   if(retry)retry.disabled=true
   panel.querySelectorAll('button').forEach(el=>el.disabled=true)
   try{
-    current.kept={answers:answers.slice(),elapsed:current.elapsed.slice(),edits:current.edits.slice()}
-    await sendSubmission({...current,elapsed:current.kept.elapsed,edits:current.kept.edits},current.kept.answers)
+    const snapshot=answers.slice()
+    const code=await sendSubmission(current,snapshot)
     if(study!==current)return
+    if(code===409){
+      status.textContent='这轮已提交过另一份答案。本机报告已保留，重新测试可以开始新的一轮。'
+      return
+    }
+    current.kept={answers:snapshot}
     current.sent=true
     save()
     if(screen==='result'){
-      const crowd=document.createElement('div')
-      crowd.innerHTML=crowdPanel(profile(qs,current.kept?.answers||answers))
-      $('.pilot.offer')?.replaceWith(crowd.firstElementChild)
-      if(!$('.crowd'))$('.report')?.prepend(crowd.firstElementChild)
-      const box=document.createElement('div')
-      box.innerHTML=studyPanel(current,qs)
-      if(box.firstElementChild)$('.crowd')?.after(box.firstElementChild)
-      $('[data-do=toStudy]')?.replaceChildren('去补一句反馈 ↓')
-      fillCrowd()
+      report()
+      $('.crowd')?.scrollIntoView({block:'start'})
     }
     toast('已收到这份答卷，谢谢你！')
   }catch{
@@ -372,21 +399,24 @@ async function fillCrowd(){
   if(note)note.textContent=crowdNote(stats)
 }
 async function noteStudy(button){
-  if(!study?.sent||study.noted||submitting)return
+  if(submitting||!canRate(study,shownAnswers()))return
   const current=study,panel=button.closest('.pilot')
   submitting=current
   const status=panel.querySelector('[role=status]')
   status.textContent='正在补上反馈…'
   panel.querySelectorAll('button,input,select').forEach(el=>el.disabled=true)
   try{
-    const kept=current.kept||{answers,elapsed:current.elapsed,edits:current.edits}
-    await sendSubmission({...current,elapsed:kept.elapsed,edits:kept.edits},kept.answers,readFeedback(panel))
+    const code=await sendFeedback(current,shownAnswers(),readFeedback(panel))
     if(study!==current)return
-    current.noted=true
-    $('[data-do=toStudy]')?.remove()
+    current.closed=code===410
+    current.noted=!current.closed
     save()
-    if(screen==='result')$('.pilot')?.replaceWith(Object.assign(document.createElement('p'),
-      {className:'sub studyDone',textContent:'反馈已补上，谢谢你！之后改选只会更新本机报告。'}))
+    if(screen==='result'){
+      $('[data-do=toStudy]')?.remove()
+      const textContent=current.closed?'原答卷已过期或不存在，补评已关闭。本机报告仍可查看。':
+        code===409?'这轮已经收到过反馈，保留了第一次的评价。':'反馈已补上，谢谢你！之后改选只会更新本机报告。'
+      $('.pilot')?.replaceWith(Object.assign(document.createElement('p'),{className:'sub studyDone',textContent}))
+    }
   }catch{
     status.textContent='反馈没有补上，可以再试一次。答卷本身已经提交。'
     panel.querySelectorAll('button,input,select').forEach(el=>el.disabled=false)
@@ -400,7 +430,7 @@ document.addEventListener('click',async e=>{
   case 'play':
     ensureStudy()
     edit=false;pos=pending[0]??pos;quiz();break
-  case 'toStudy':($('.crowd')||$('.pilot'))?.scrollIntoView({block:'start'});break
+  case 'toStudy':$('.pilot')?.scrollIntoView({block:'start'});break
   case 'submitStudy':await submitStudy(target);break
   case 'noteStudy':await noteStudy(target);break
   case 'skipNote':study.noted=true;$('[data-do=toStudy]')?.remove();save();target.closest('.pilot').replaceWith(Object.assign(document.createElement('p'),{className:'sub studyDone',textContent:'本轮已提交，谢谢你！之后改选只会更新本机报告。'}));break
@@ -411,12 +441,21 @@ document.addEventListener('click',async e=>{
       answers[pos]=n;next()
     }break
   case 'back':go(Math.max(0,pos-1));break
-  case 'next':next();break
+  case 'next':
+    if(study&&!study.sent&&answers[pos]===null&&!study.skipped.includes(pos))study.skipped.push(pos)
+    next();break
   case 'reset':pop('确定从头来过？','<p>本机的答案和报告会一起清空。已提交的答卷不受影响。</p><div class="actions">'+acts('clear','清空，重来','btn primary')+acts('close','先留着')+'</div>');break
   case 'clear':
     study=null;submitting=null;answers.fill(null);pending=[];resume=null;edit=false;pos=0;try{localStorage.removeItem(storageKey)}catch{}
     ensureStudy()
     modal.close();quiz();break
+  case 'original':report(true);break
+  case 'continueStudy':{
+    const unseen=readiness(profile(qs,answers),answers,study.elapsed,study.skipped).next
+    const gap=answers.findIndex((v,i)=>v===null&&qs[i].dim<15)
+    if(unseen>=0||gap>=0)go(unseen>=0?unseen:gap)
+    break
+  }
   case 'report':report();break
   case 'missing':go(Math.max(0,answers.indexOf(null)));break
   case 'book':openBook();break
@@ -424,7 +463,7 @@ document.addEventListener('click',async e=>{
   case 'rules':rules();break
   case 'jump':
     pop('答题记录 · '+count()+'/36',qs.map((q,i)=>acts('edit-'+i,pad(i+1)+'　'+q.title+(answers[i]===null?'　○':'　✓'),'jumpItem')).join('')+acts('finish','查看当前结果 →','btn'));break
-  case 'pair':showPair(profile(qs,answers).rows[n]);break
+  case 'pair':showPair(profile(qs,shownAnswers()).rows[n]);break
   case 'finish':modal.close();report();break
   case 'edit':edit=screen==='result';modal.close();go(n);break
   case 'copyCode':{
