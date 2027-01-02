@@ -2,7 +2,7 @@
 
 状态：待读完再决定。本文不改 `questions.json`，也不改计分。
 
-现网行为以 [changelog.md](changelog.md) 的 v0.1.0 为准。下面的人数来自仓库里 50 个编辑角色的复算（`scripts/philosophy/baseline.json` 与 `second.json`），不是玩家统计。跳过表示当时没有足够依据作答。比例不能当成真人会怎么选。
+本次评审的题面和计分以 [changelog.md](changelog.md) 的 v0.1.0 为准。下面的人数来自仓库里 50 个编辑角色的复算（`scripts/philosophy/baseline.json` 与 `second.json`），不是玩家统计。跳过表示当时没有足够依据作答。比例不能当成真人会怎么选。
 
 ## 结论
 
