@@ -169,3 +169,6 @@ dialog::backdrop{background:#211e2099}
 .studyDone{text-align:center}
 .crowd p+p{margin-top:10px}
 .crowd b{font-variant-numeric:tabular-nums}
+.offer{background:var(--yellow)}
+.offer h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.03em}
+.offer .actions{justify-content:flex-start}

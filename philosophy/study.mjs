@@ -32,29 +32,28 @@ export function stopwatch(){
   return {start,stop}
 }
 
-export function invitation(study,id='join-study'){
-  if(study?.sent)return '<span class="sub">本轮已提交，修改答案仅影响本机报告。</span>'
-  return `<div class="studyInvite">
-    <label><input type="checkbox" id="${id}" ${study?'checked':''}><span>参加不记名试测 <small>可选</small></span></label>
-    <span class="sub">勾选后，看完报告会自动交上这轮选择、用时和改选次数，并看到这一型有多常见、近邻和反面。不勾选也照常出报告，答案只留在本机。</span>
-  </div>`
+export function offerPanel(leaders){
+  const title=leaders.length>1?'想知道这几型有多常见？':leaders.length?'想知道自己的性格有多稀有？':'想知道还有多少人也没定型？'
+  const detail=leaders.length
+    ?'提交这轮不记名答卷，就能看到你这一型大约占多少、最像的三型，以及最不对盘的那一型。'
+    :'提交这轮不记名答卷，就能看到暂不定型大约占多少、最接近的三型，以及最不对盘的那一型。'
+  return `<section class="box reportPanel pilot offer" aria-labelledby="pilot-title">
+   <div><h2 id="pilot-title">${title}</h2><p>${detail}</p></div>
+   <div class="actions"><button class="btn primary" type="button" data-do="submitStudy">提交并查看对照</button></div>
+   <p class="sub">可选。不提交也保留完整报告。会交上选择、用时和改选次数，保存 90 天，用来改进测验。</p>
+   <span class="sub" role="status"></span>
+  </section>`
 }
 
 export function studyPanel(study,questions){
-  if(!study||!study.finished)return ''
-  if(study.sent&&study.noted)return '<p class="sub studyDone">本轮已提交，谢谢你！之后改选只会更新本机报告。</p>'
-  if(study.sent)return `<section class="box reportPanel pilot" aria-labelledby="pilot-title">
+  if(!study||!study.finished||!study.sent)return ''
+  if(study.noted)return '<p class="sub studyDone">本轮已提交，谢谢你！之后改选只会更新本机报告。</p>'
+  return `<section class="box reportPanel pilot" aria-labelledby="pilot-title">
    <div><h2 id="pilot-title">这回说中你了吗？</h2><p class="sub">答卷已提交。下面都可以跳过，不填也不影响。</p></div>
    ${feedbackFields(questions)}
    <div class="actions"><button class="btn primary" type="button" data-do="noteStudy">补上反馈</button>
    <button class="plain" type="button" data-do="skipNote">不用了</button></div>
    <span class="sub" role="status"></span>
-  </section>`
-  return `<section class="box reportPanel pilot" aria-labelledby="pilot-title">
-   <div><h2 id="pilot-title">正在提交不记名答卷</h2><p class="sub">你开始时勾选了试测。这轮选择、用时和改选次数会自动交上，不用再点一次。</p></div>
-   <div class="actions"><button class="btn primary" type="button" data-do="submitStudy" hidden>再试一次</button>
-   <button class="plain" type="button" data-do="leaveStudy">不提交，退出试测</button></div>
-   <span class="sub" role="status">正在提交…</span>
   </section>`
 }
 
