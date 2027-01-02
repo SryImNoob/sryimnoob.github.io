@@ -1,6 +1,7 @@
 import {profile,ranks,valid,types} from './types.mjs'
 import {choice,note,interpret} from './reading.mjs'
-import {newStudy,restoreStudy,invitation,stopwatch,studyPanel,sendSubmission} from './study.mjs'
+import {newStudy,restoreStudy,invitation,stopwatch,studyPanel,sendSubmission,readStats} from './study.mjs'
+import {blend,pct,crowdPanel,crowdNote} from './crowd.mjs'
 import {portrait,tint} from './art.mjs'
 
 const $=s=>document.querySelector(s)
@@ -172,7 +173,7 @@ function report(){
      </div><div class="portrait">${portrait(t.id)}</div></div>
      <div class="share"><div class="actions center">${acts('poster','保存人格卡 ↓','btn primary')}${acts('share','复制结果','btn')}</div>
        <p class="sub">图片和复制的文字都会带上面这句吐槽。</p>
-       ${study?.finished&&!study.sent?acts('toStudy','去填试测反馈 ↓'):''}</div>
+       ${study?.finished&&!study.noted?acts('toStudy',study.sent?'去补一句反馈 ↓':'查看试测提交 ↓'):''}</div>
      <article class="box reportPanel"><h2>怎么就说到你了？</h2>
      ${evidence.map(e=>snippet(e.r,e.text,tied?e.type:null)).join('')}
      ${ask?'<p class="rule"><b>追问一句</b>　'+ask+'</p>':''}</article>`
@@ -193,8 +194,11 @@ function report(){
       <details><summary>15 组核心题 · 查看全部</summary>${list(rows.slice(0,15))}</details>
       <details><summary>3 组探索题 · 不参与定型</summary>${extras.map(extraNote).join('')}${list(rows.slice(15))}</details>
     </section>
+    ${study?.sent?crowdPanel(profile(qs,study.kept?.answers||answers)):''}
     ${count()?studyPanel(study,qs):''}
     <div class="actions center">${t?action:''}${acts('book','翻图鉴','btn')}${acts('reset','清空并重测')}</div></section>`)
+  if(study?.sent)fillCrowd()
+  if(study?.finished&&!study.sent)submitStudy()
 }
 function resultText(){
   const scored=profile(qs,answers)
@@ -274,7 +278,7 @@ function rules(){
   <p>15 组核心题分别取信念与选择的均值。每种人格有五个带方向的特征，权重依次为 3、2、2、1、1。按加权和找最贴近的类型。未答全的组不贡献分数，并列时最多展示三位主角。</p>
   <p>答全至少十组核心题且五组有净倾向，才尝试给出类型。人格和权重是创作设定，尚未经过真人样本验证。</p>
   <p>吐槽从你答全的核心题里挑。先看信念和情境选择反差最大的一组，同样大时优先看与人格更相关的题。没有反向时，会看旅费的动机和支持人格的选择。点题号可回看、改选。分享会带上报告开头的吐槽。</p>
-  <p>默认只在当前浏览器保存进度、生成报告。自愿参加试测后，本机会记录每题前台用时和改选次数。只有点击「同意并提交答卷」才上传本轮选择、用时、改选次数和所填反馈。试测与访问统计各自独立。</p>
+  <p>默认只在当前浏览器保存进度、生成报告。勾选参加试测后，本机会记录每题前台用时和改选次数，看完报告就自动上传这轮选择、用时和改选次数，并显示这一型有多常见、近邻和反面。反馈可以之后再补，也可以不填。试测与访问统计各自独立。</p>
   <p>答卷使用每轮随机编号，保存在 Cloudflare D1，90 天后按日清理，供本站改进测验。清空本机不会撤回已经提交的答卷。</p>
   ${acts('reset','清空并重测','btn')}</div>`)
 }
@@ -286,24 +290,82 @@ document.addEventListener('change',e=>{
 function joinStudy(){
   try{study=newStudy();save()}catch{toast('当前浏览器暂时无法参与试测，仍可正常答题。')}
 }
+function readFeedback(panel){
+  const first=panel.querySelector('#first')?.value
+  return {
+    first:first?first==='yes':null,
+    rating:Number(panel.querySelector('input[name=rating]:checked')?.value)||null,
+    highlight:panel.querySelector('#highlight')?.value||null,
+    unclear:[...panel.querySelectorAll('.unclear input:checked')].map(el=>Number(el.value))
+  }
+}
 async function submitStudy(button){
   if(!study?.finished||study.sent||submitting)return
+  const current=study,panel=button?.closest('.pilot')||$('.pilot')
+  if(!panel)return
+  submitting=current
+  const status=panel.querySelector('[role=status]')
+  const retry=panel.querySelector('[data-do=submitStudy]')
+  status.textContent='正在提交…'
+  if(retry)retry.hidden=true
+  panel.querySelectorAll('button').forEach(el=>el.disabled=true)
+  try{
+    current.kept={answers:answers.slice(),elapsed:current.elapsed.slice(),edits:current.edits.slice()}
+    await sendSubmission({...current,elapsed:current.kept.elapsed,edits:current.kept.edits},current.kept.answers)
+    if(study!==current)return
+    current.sent=true
+    save()
+    if(screen==='result'){
+      const box=document.createElement('div')
+      box.innerHTML=studyPanel(current,qs)
+      $('.pilot')?.replaceWith(box.firstElementChild)
+      $('[data-do=toStudy]')?.replaceChildren('去补一句反馈 ↓')
+      if(!$('.crowd')){
+        const extra=document.createElement('div')
+        extra.innerHTML=crowdPanel(profile(qs,current.kept?.answers||answers))
+        $('.pilot')?.before(extra.firstElementChild)
+      }
+      fillCrowd()
+    }
+    toast('已收到这份答卷，谢谢你！')
+  }catch{
+    status.textContent='未能确认提交，请稍后重试。不影响本机报告。'
+    const title=panel.querySelector('#pilot-title')
+    if(title)title.textContent='答卷还没交上'
+    if(retry)retry.hidden=false
+    panel.querySelectorAll('button').forEach(el=>el.disabled=false)
+  }finally{if(submitting===current)submitting=null}
+}
+async function fillCrowd(){
+  const panel=$('.crowd')
+  if(!panel)return
+  let stats=null
+  try{stats=await readStats()}catch{}
+  if(!$('.crowd'))return
+  panel.querySelectorAll('[data-share]').forEach(el=>{
+    el.textContent=pct(blend(el.dataset.share,stats))
+  })
+  const note=panel.querySelector('[data-crowd-note]')
+  if(note)note.textContent=crowdNote(stats)
+}
+async function noteStudy(button){
+  if(!study?.sent||study.noted||submitting)return
   const current=study,panel=button.closest('.pilot')
   submitting=current
   const status=panel.querySelector('[role=status]')
-  status.textContent='正在提交…'
+  status.textContent='正在补上反馈…'
   panel.querySelectorAll('button,input,select').forEach(el=>el.disabled=true)
   try{
-    await sendSubmission(panel,current,answers)
+    const kept=current.kept||{answers,elapsed:current.elapsed,edits:current.edits}
+    await sendSubmission({...current,elapsed:kept.elapsed,edits:kept.edits},kept.answers,readFeedback(panel))
     if(study!==current)return
-    current.sent=true
+    current.noted=true
     $('[data-do=toStudy]')?.remove()
     save()
     if(screen==='result')$('.pilot')?.replaceWith(Object.assign(document.createElement('p'),
-      {className:'sub studyDone',textContent:'本轮已提交，谢谢你！之后改选只会更新本机报告。'}))
-    toast('已收到这份答卷，谢谢你！')
+      {className:'sub studyDone',textContent:'反馈已补上，谢谢你！之后改选只会更新本机报告。'}))
   }catch{
-    status.textContent='未能确认提交，请稍后重试。同一轮只记一次，不影响本机报告。'
+    status.textContent='反馈没有补上，可以再试一次。答卷本身已经提交。'
     panel.querySelectorAll('button,input,select').forEach(el=>el.disabled=false)
   }finally{if(submitting===current)submitting=null}
 }
@@ -317,7 +379,9 @@ document.addEventListener('click',async e=>{
     edit=false;pos=pending[0]??pos;quiz();break
   case 'toStudy':$('.pilot')?.scrollIntoView({block:'start'});break
   case 'submitStudy':await submitStudy(target);break
-  case 'leaveStudy':$('[data-do=toStudy]')?.remove();study=null;save();target.closest('.pilot').remove();toast('已退出试测，本机报告保留。');break
+  case 'noteStudy':await noteStudy(target);break
+  case 'skipNote':study.noted=true;$('[data-do=toStudy]')?.remove();save();target.closest('.pilot').replaceWith(Object.assign(document.createElement('p'),{className:'sub studyDone',textContent:'本轮已提交，谢谢你！之后改选只会更新本机报告。'}));break
+  case 'leaveStudy':if(submitting||study?.sent)return;$('[data-do=toStudy]')?.remove();study=null;save();target.closest('.pilot')?.remove();toast('已退出试测，本机报告保留。');break
   case 'home': home();break
   case 'vote':
     if(screen==='quiz'&&valid(qs[pos],n)){

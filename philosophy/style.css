@@ -167,3 +167,5 @@ dialog::backdrop{background:#211e2099}
 .pilot .unclear{font-size:14px;font-weight:500;border-bottom:1px solid #e1ddd4}
 .pilot [role=status]:empty{display:none}
 .studyDone{text-align:center}
+.crowd p+p{margin-top:10px}
+.crowd b{font-variant-numeric:tabular-nums}

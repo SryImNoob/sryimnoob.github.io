@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {profile,points,types,axes} from '../../philosophy/types.mjs'
 import {portrait} from '../../philosophy/art.mjs'
 import {choice,interpret,note} from '../../philosophy/reading.mjs'
+import {prior,priorN,blend,addSheet,emptyCounts,crowdNotes} from '../../philosophy/crowd.mjs'
 const data=file=>JSON.parse(readFileSync(new URL(file,import.meta.url)))
 const qs=data('../../philosophy/questions.json')
 const input=t=>qs.map(q=>{
@@ -276,4 +277,20 @@ test('two slight votes, two middle votes and skips have different meanings',()=>
   assert.equal(balanced.cross.length,0)
   pair(a,'H2',null,0)
   assert.ok(read(a).evidence.every(e=>e.r.key!=='H2'))
+})
+
+test('crowd prior sums to one and a prototype sheet has neighbors plus an opposite',()=>{
+  assert.equal(priorN,300)
+  assert.ok(Math.abs(Object.values(prior).reduce((n,v)=>n+v,0)-1)<1e-9)
+  assert.ok(Math.abs(blend('宇宙质检员',{n:0,counts:emptyCounts()})-prior['宇宙质检员'])<1e-12)
+  const answers=input(types[9])
+  const scored=profile(qs,answers)
+  assert.equal(scored.leaders[0].name,'快乐个体户')
+  const {near,opposite}=crowdNotes(scored)
+  assert.equal(near.length,3)
+  assert.ok(near.every(t=>t.name!=='快乐个体户'))
+  assert.ok(opposite.length>=1)
+  assert.ok(opposite.every(t=>t.total<0))
+  const counts=addSheet(emptyCounts(),qs,answers)
+  assert.equal(counts['快乐个体户'],1)
 })
