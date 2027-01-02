@@ -182,7 +182,7 @@ function report(){
      <div class="trace">${pairLink(spot)}<span>${traceLabel(spot)}</span></div>
      </div><div class="portrait">${portrait(t.id)}</div></div>
      <div class="share"><div class="actions center">${acts('poster','保存人格卡 ↓','btn primary')}${acts('share','复制结果','btn')}</div>
-       <p class="sub">${mottos.length?'图片和复制的文字带的是当场这句吐槽。':'图片和复制的文字都会带上面这句吐槽。'}</p>
+       <p class="sub">${mottos.length?'人格卡带上面两句。复制的文字带的是当场这句吐槽。':'图片和复制的文字都会带上面这句吐槽。'}</p>
        ${count()&&!study?.noted?acts('toStudy',study?.sent?'去补一句反馈 ↓':'去看对照 ↓'):''}</div>
      <article class="box reportPanel"><h2>怎么就说到你了？</h2>
      ${evidence.map(e=>snippet(e.r,e.text,tied?e.type:null)).join('')}
@@ -214,7 +214,9 @@ function resultText(){
   const scored=profile(qs,answers)
   const {cross,burn}=interpret(scored,answers)
   const name=scored.leaders.map(t=>t.name).join(' × ')
-  return {type:scored.leaders[0],name,burn,note:'核心题 '+scored.core.length+' 组 · 反向 '+cross.length+' 组'}
+  const tied=scored.leaders.length>1
+  const mottos=scored.leaders.filter(t=>t.burn&&t.burn!==burn).map(t=>(tied?'「'+t.name+'」':'')+t.burn)
+  return {type:scored.leaders[0],name,burn,mottos,note:'核心题 '+scored.core.length+' 组 · 反向 '+cross.length+' 组'}
 }
 // Break near the middle of each remaining line, preferably at a clause.
 function cardLines(text,width){
@@ -235,7 +237,7 @@ function cardLines(text,width){
   return [...lines,text]
 }
 async function poster(){
-  const {type:t,name,burn,note}=resultText(),canvas=document.createElement('canvas')
+  const {type:t,name,burn,mottos,note}=resultText(),canvas=document.createElement('canvas')
   canvas.width=1000;canvas.height=1320
   const ctx=canvas.getContext('2d')
   const pic=new Image()
@@ -251,9 +253,28 @@ async function poster(){
   const titleWidth=ctx.measureText(name).width
   if(titleWidth>870)font(Math.floor(88*870/titleWidth))
   ctx.fillText(name,500,802,870)
-  font(43,650)
-  const lines=cardLines(burn,text=>ctx.measureText(text).width)
-  lines.forEach((line,i)=>ctx.fillText(line,500,965+(i-(lines.length-1)/2)*61,860))
+  const wrap=()=>text=>ctx.measureText(text).width
+  let mottoSize=34,burnSize=43,mottoStep=46,burnStep=61
+  const mottoLines=[],sceneLines=[]
+  const fit=()=>{
+    mottoLines.length=0;sceneLines.length=0
+    font(mottoSize,650)
+    for(const text of mottos)mottoLines.push(...cardLines(text,wrap()))
+    font(burnSize,650)
+    sceneLines.push(...cardLines(burn,wrap()))
+  }
+  fit()
+  const block=()=>mottoLines.length*mottoStep+(mottoLines.length?18:0)+sceneLines.length*burnStep
+  while(block()>250&&burnSize>32){
+    mottoSize-=2;burnSize-=2;mottoStep-=3;burnStep-=4
+    fit()
+  }
+  let y=968-block()/2
+  font(mottoSize,650)
+  for(const line of mottoLines){y+=mottoStep;ctx.fillText(line,500,y-mottoStep/2,860)}
+  if(mottoLines.length)y+=18
+  font(burnSize,650)
+  for(const line of sceneLines){y+=burnStep;ctx.fillText(line,500,y-burnStep/2,860)}
   font(30,500);ctx.fillText(note,500,1132)
   font(32);ctx.fillText('sryimnoob.com/philosophy/',500,1230)
   const blob=await canvasBlob(canvas),filename='PHTI-'+name.replace(/[\\/:*?"<>|]/g,'')+'.png'
@@ -287,7 +308,7 @@ function rules(){
   <p>每题只计一个维度，按倾向记为 −2 至 +2。第 13 题用旅费去向记 ±1，动机只参与文字解读。跳过不算中立。最后三组探索维度不投票。</p>
   <p>15 组核心题分别取信念与选择的均值。每种人格有五个带方向的特征，权重依次为 3、2、2、1、1。按加权和找最贴近的类型。未答全的组不贡献分数，并列时最多展示三位主角。</p>
   <p>答全至少十组核心题且五组有净倾向，才尝试给出类型。人格和权重是创作设定，尚未经过真人样本验证。</p>
-  <p>报告先放这一型的固定吐槽，再放从答卷里挑出的当场吐槽。当场这句先看信念和情境选择反差最大的一组，同样大时优先看与人格更相关的题。没有反向时，会看旅费的动机和支持人格的选择。点题号可回看、改选。人格卡和复制结果带的是当场这句。</p>
+  <p>报告先放这一型的固定吐槽，再放从答卷里挑出的当场吐槽。当场这句先看信念和情境选择反差最大的一组，同样大时优先看与人格更相关的题。没有反向时，会看旅费的动机和支持人格的选择。点题号可回看、改选。人格卡带这两句。复制结果带的是当场这句。</p>
   <p>默认只在当前浏览器保存进度、生成报告。答题时本机会记下每题前台用时和改选次数。看完报告后可以自愿提交这轮选择、用时和改选次数，并查看这一型有多常见、近邻和反面。近邻和反面会带上该型的一句说明，以及你这张卷为什么靠近或不合。反馈可以之后再补，也可以不填。试测与访问统计各自独立。</p>
   <p>报告末尾可以复制带版本号的答卷串，和别人对一对。有对方的答卷串时，按 15 组核心题给出总分和同向组数。只知道对方性格时，先比两型的典型画像，再看你这张卷对上这一型。对照只在本机计算，不上传。</p>
   <p>答卷使用每轮随机编号，保存在 Cloudflare D1，90 天后按日清理，供本站改进测验。清空本机不会撤回已经提交的答卷。</p>
