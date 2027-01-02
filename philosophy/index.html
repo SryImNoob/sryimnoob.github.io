@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>你是哪种哲学怪人？ · PHTI 哲学怪人图鉴</title>
+  <meta name="description" content="36 个离谱选择，16 种哲学怪人。看看你的大道理，能扛住几个真实场面。">
+  <meta name="theme-color" content="#faf6eb">
+  <meta property="og:title" content="PHTI · 你是哪种哲学怪人？">
+  <meta property="og:description" content="嘴上说得头头是道，轮到自己会怎么选？">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="../assets/analytics.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../site-analytics.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img src="mark.svg" width="36" height="36" alt=""> PHTI <span>哲学怪人图鉴</span></a>
+    <button type="button" data-do="book" class="plain">翻图鉴 <span aria-hidden="true">↗</span></button>
+  </header>
+  <main id="app" tabindex="-1"><noscript>需要启用 JavaScript 才能答题。</noscript></main>
+  <footer><a href="../">← 菜菜子之歌</a><button type="button" data-do="rules" class="plain">怎么算的？</button><small>哲学娱乐测试 · 非心理测评</small></footer>
+  <dialog id="modal" aria-labelledby="modal-title"><div class="dlgHead"><h2 id="modal-title"></h2><button type="button" class="circle" aria-label="关闭" data-do="close">×</button></div><div id="contents"></div></dialog>
+  <div role="status" id="toast"></div>
+</body>
+</html>

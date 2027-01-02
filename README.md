@@ -8,6 +8,7 @@ Personal site, bilingual (EN / ZH) engineering blog, and interactive web experim
 - `content/posts/<slug>/{zh.md,en.md}` — Markdown sources for bilingual blog posts.
 - `scripts/build_blog.py` — Zero-dependency Python 3 static blog generator producing `blog/` (index, localized article pages, language router, `posts.json`, and bilingual RSS feeds).
 - `gearcraft/` — GearCraft 2D interactive mechanical sandbox.
+- `philosophy/` — PHTI, a Chinese philosophy quiz with 18 pairs of questions and 16 fictional profiles. Run `node --test scripts/philosophy/test.mjs` and see [the trial notes](scripts/philosophy/README.md) for the simulation.
 
 ## Adding a New Bilingual Post
 
