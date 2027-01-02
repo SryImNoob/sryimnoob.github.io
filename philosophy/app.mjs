@@ -10,9 +10,12 @@ const acts=(id,caption,cls='plain')=>`<button class="${cls}" type="button" data-
 const asides=[
  '当事人正在输入……','不许找导师代写。','雨越来越大了。','反例已读不回。','购物车旁听中。','好人卡限量发行。','回收站请假了。','亲友群突然解散。','赞助商在敲桌子。','存档点就在前面。','现场一片积木。','禁止抄宇宙答案。',
  '机票只等到今晚。','少数派人数为零。','模拟器也会晕车。','甩锅前请看剧本。','前任没有买票。','房东申请连麦。','系统检测到熟人。','许愿池不找零。','青春不支持退款。','老周已落子。','愿望正在催更。','此处禁止替答。',
- '西瓜头拒绝出镜。','周一也在看你。','灯泡没有投票权。','计算器开始冒烟。','印厂第五次来电。','说明书不见了。','本题由肉身作答。','两个群都在艾特你。','时间线已回滚。','策划请别装死。','讲解员等着下班。','愿望取号成功。'
+ '西瓜头拒绝出镜。','群主正在输入……','灯泡没有投票权。','计算器开始冒烟。','印厂第五次来电。','说明书不见了。','本题由肉身作答。','两个群都在艾特你。','时间线已回滚。','策划请别装死。','讲解员等着下班。','愿望取号成功。'
 ]
 let qs=[],answers=[],pos=0,screen='home',edit=false,timer,posterUrl='',posterFile=null
+// Do not apply picks made in the old situations to the revised questions.
+const revised=[2,25]
+let pending=[],resume=null
 const ios=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 const holdSave=()=>ios()||/MicroMessenger|QQ\//i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches
 function dropPoster(){
@@ -28,13 +31,21 @@ function toast(text){
   timer=setTimeout(()=>$('#toast').textContent='',2700)
 }
 function save(){
-  try{localStorage.setItem(storageKey,JSON.stringify({answers,pos}))}catch{toast('本次可答，浏览器未保存进度')}
+  try{localStorage.setItem(storageKey,JSON.stringify({answers,pos,edition:3,pending,resume}))}catch{toast('本次可答，浏览器未保存进度')}
 }
 function load(){
   let last
   try{last=JSON.parse(localStorage.getItem(storageKey))}catch{}
   answers=qs.map((q,i)=>valid(q,last?.answers?.[i])?last.answers[i]:null)
   pos=Number.isInteger(last?.pos)&&qs[last.pos]?last.pos:0
+  if(last?.edition===3){
+    pending=revised.filter(i=>answers[i]===null&&Array.isArray(last.pending)&&last.pending.includes(i))
+    resume=Number.isInteger(last.resume)&&qs[last.resume]?last.resume:null
+  }else if(last){
+    pending=revised.filter(i=>answers[i]!==null)
+    if(pending.length&&count()<qs.length)resume=pos
+    for(const i of pending)answers[i]=null
+  }
 }
 function paint(state,html){
   screen=state
@@ -49,11 +60,12 @@ function pop(title,html){
 }
 function home(){
   const n=count()
-  const label=n===36?'看上次的报告':n?'继续第 '+(pos+1)+' 题':'开始拷问'
+  const label=pending.length?'补答更新的 '+pending.length+' 题':n===36?'看上次的报告':n?'继续第 '+(pos+1)+' 题':'开始拷问'
   paint('home',`<section class="hero box">
     <div class="intro"><span class="tag">不严肃哲学社 · VOL. 01</span>
       <h1>你是哪种<br><em>哲学怪人？</em></h1>
       <p>嘴上说得头头是道，轮到自己会怎么选？<br>让你脑子里的哲学家和手指对个口供。</p>
+      ${pending.length?'<p class="sub">第 3、26 题换了情境，其他答案都保留了。</p>':''}
       <div class="startArea">
         <div class="actions">${acts(n===36?'report':'play',label+' <span class="arrow">→</span>','btn primary')}${n?acts('reset','重新来过'):''}</div>
         <div class="num">36 道题　/　16 种人格　/　约 6 分钟</div>
@@ -88,6 +100,14 @@ function go(n){
   pos=n;save();quiz()
 }
 function next(){
+  if(pending.includes(pos)){
+    pending=pending.filter(i=>i!==pos)
+    if(!edit&&pending.length)return go(pending[0])
+    const back=resume
+    if(!pending.length)resume=null
+    if(!edit&&back!==null&&back!==pos&&count()<qs.length)return go(back)
+    save();report();return
+  }
   if(edit||pos===35||count()===36){save();report()}else go(pos+1)
 }
 function traceLabel(r){
@@ -245,7 +265,7 @@ document.addEventListener('click',async e=>{
  if(!target)return
  const [op,id]=target.dataset.do.split('-'),n=Number(id)
  switch(op){
-  case 'play': edit=false;quiz();break
+  case 'play': edit=false;pos=pending[0]??pos;quiz();break
   case 'home': home();break
   case 'vote':
     if(screen==='quiz'&&valid(qs[pos],n)){answers[pos]=n;next()}break
@@ -253,7 +273,7 @@ document.addEventListener('click',async e=>{
   case 'next':next();break
   case 'reset':pop('确定从头来过？','<p>本机的答案和报告会一起清空。</p><br><div class="actions">'+acts('clear','清空，重来','btn primary')+acts('close','先留着')+'</div>');break
   case 'clear':
-    answers.fill(null);edit=false;pos=0;try{localStorage.removeItem(storageKey)}catch{}
+    answers.fill(null);pending=[];resume=null;edit=false;pos=0;try{localStorage.removeItem(storageKey)}catch{}
     modal.close();quiz();break
   case 'report':report();break
   case 'missing':go(Math.max(0,answers.indexOf(null)));break
@@ -276,7 +296,7 @@ document.addEventListener('click',async e=>{
 })
 modal.addEventListener('close',dropPoster)
 async function init(){
- const r=await fetch('./questions.json')
+ const r=await fetch('./questions.json',{cache:'no-cache'})
  if(!r.ok)throw Error('题库加载失败')
  qs=await r.json()
  load();home()

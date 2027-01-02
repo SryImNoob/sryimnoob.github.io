@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {replay} from './portraits.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {profile,points,types,axes} from '../../philosophy/types.mjs'
@@ -60,37 +61,71 @@ test('every type is reachable, with no exploration vote or missing-value bonus',
   for(const ans of [qs.map(()=>null),qs.map(()=>2),qs.map((_,i)=>i>15?null:0)])
     assert.equal(profile(qs,ans).leaders.length,0)
 })
-test('the 50 reruns address only eight scenarios and preserve the original missing answers',()=>{
-  const original=data('baseline.json'),change=data('second.json')
+test('the third trial changes only scenarios 3 and 26, without filling gaps or changing beliefs',()=>{
+  const original=data('baseline.json'),second=data('second.json'),third=data('third.json')
   assert.equal(original.sample.length,50)
-  assert.equal(Object.keys(change).length,8)
-  const scores={P:2,p:1,n:-1,N:-2,0:0,A:1,B:1,C:-1,D:-1,'.':null}
-  const readings=[]
-  let paired=0,clash=0
-  for(let i=0;i<50;i++){
-    const picks=qs.map(q=>{
-      const originalChar=original.axes[q.dim].sim[q.side==='B'?0:1][i]
-      const ch=change[q.id]?.responses[i]??originalChar
-      assert.equal(ch==='.',originalChar==='.')
-      if(ch==='.')return null
-      return q.id===13?'ABCD'.indexOf(ch):2-q.sign*scores[ch]
-    })
-    const p=profile(qs,picks)
-    const {burn,evidence}=interpret(p,picks)
-    if(p.leaders.length){
-      assert.ok(burn&&evidence.length)
-      readings.push(burn+evidence.map(e=>e.text).join(''))
-    }
-    for(const r of p.rows){
-      if(!r.full||!original.sample[i].notes[original.axes[r.dim].key])continue
-      paired++
-      if(r.status==='反向')clash++
+  assert.equal(Object.keys(second).length,8)
+  assert.deepEqual(Object.keys(third),['3','26'])
+  const prior=replay([])
+  for(const [n,{current,changes,responses}] of Object.entries(third)){
+    const {text,title,options,side}=qs[n-1]
+    assert.deepEqual(current,{text,title,options})
+    assert.equal(side,'A')
+    assert.match(responses,/^[Pp0nN.]{50}$/)
+    assert.equal(Object.keys(changes).length,n==='3'?6:17)
+  }
+  for(const {name,answers} of prior){
+    const i=original.sample.findIndex(s=>s.name===name)
+    for(const q of qs){
+      const ch=original.axes[q.dim].sim[q.side==='B'?0:1][i]
+      assert.equal(answers[q.id-1]===null,ch==='.')
     }
   }
-  assert.deepEqual([paired,clash],[330,7])
-  // Compare actual prose, without type names from headings, IDs or scores.
-  assert.equal(readings.length,33)
-  assert.equal(new Set(readings).size,33)
+  const next=replay([3,26])
+  for(const [i,{name,answers}] of next.entries()){
+    for(const [j,x] of answers.entries()){
+      const before=prior[i].answers[j]
+      assert.equal(x===null,before===null)
+      assert.equal(x!==before,Boolean(third[j+1]?.changes[name]))
+    }
+  }
+})
+
+test('each trial arm preserves the 50-role cohort, type thresholds and paired counts',()=>{
+  const original=data('baseline.json'),prior=replay([])
+  for(const [changed,expected,names] of [
+    [[],[274,49,7],[]],
+    [[3],[276,48,6],['亚当·斯密']],
+    [[26],[280,45,5],['柏拉图','密尔','波伏瓦']],
+    [[3,26],[282,44,4],['柏拉图','密尔','波伏瓦','亚当·斯密']]
+  ]){
+    const runs=replay(changed),readings=[],counts=[0,0,0]
+    assert.deepEqual(runs.filter((r,i)=>r.type!==prior[i].type).map(r=>r.name),names)
+    for(const [i,{answers,result}] of runs.entries()){
+      const {burn,evidence}=interpret(result,answers)
+      if(result.leaders.length){
+        assert.ok(burn&&evidence.length)
+        readings.push(burn+evidence.map(e=>e.text).join(''))
+      }
+      for(const r of result.rows){
+        if(!r.full||!original.sample[i].notes[original.axes[r.dim].key])continue
+        counts[['同向','含中间项','反向'].indexOf(r.status)]++
+      }
+    }
+    assert.deepEqual(counts,expected)
+    assert.equal(readings.length,33)
+    assert.equal(new Set(readings).size,33)
+  }
+})
+
+test('all direction combinations refer to the revised scenes',()=>{
+  for(const key of ['M2','L4′']){
+    for(const b of [-2,-1,0,1,2])for(const a of [-2,-1,0,1,2]){
+      const answers=pair(input(types[3]),key,b,a)
+      const r=profile(qs,answers).rows.find(x=>x.key===key)
+      assert.doesNotMatch(JSON.stringify(note(r,answers)),/抽签|周一|熟歌|疲惫|电量/)
+    }
+  }
 })
 
 function pair(a,key,B,A){

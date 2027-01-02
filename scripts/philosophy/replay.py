@@ -8,6 +8,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parent
 raw = json.loads((root / 'baseline.json').read_text())
 updates = {int(k): v for k, v in json.loads((root / 'second.json').read_text()).items()}
+trial = {int(k): v for k, v in json.loads((root / 'third.json').read_text()).items()}
+assert sorted(trial)==[3,26]
 qs = json.loads((root.parents[1] / 'philosophy/questions.json').read_text())
 sample, axes = raw['sample'], raw['axes']
 target = {q['dim']: q['id'] for q in qs if q['id'] in updates}
@@ -16,6 +18,15 @@ assert len(qs)==36 and len(sample)==50 and len(axes)==18
 for j,(q,(k,t,s)) in enumerate(zip(qs,raw['order']),1):
     a=axes[k]
     assert (q['id'],q['key'],q['dim'],q['sign'],q['side'])==(j,a['name'],k,s,'AB'[1-t])
+    if j in trial:
+        entry=trial[j]
+        before=updates[j]['responses'] if j in updates else a['sim'][1]
+        after=entry['responses']
+        assert t==1 and len(after)==50 and set(after)<=set('Pp0nN.')
+        assert [x=='.' for x in before]==[x=='.' for x in after]
+        assert set(entry['changes'])=={p['name'] for i,p in enumerate(sample) if before[i]!=after[i]}
+        assert entry['current']=={key:q[key] for key in ('title','text','options')}
+        q={**q,**entry['previous']}
     if j in updates:
         r=updates[j]['responses']
         assert t==1 and len(r)==50
@@ -26,7 +37,8 @@ for j,(q,(k,t,s)) in enumerate(zip(qs,raw['order']),1):
         assert q['text']==original[0] and q['options']==original[1:][::s]
 score={'P':2,'p':1,'n':-1,'N':-2,'0':0,'.':None,'A':1,'B':1,'C':-1,'D':-1}
 
-def values(changed,full):
+def values(changed,full,third=()):
+    overrides={qs[qid-1]['dim']:trial[qid]['responses'] for qid in third}
     rows=[]
     for i,p in enumerate(sample):
         row=[]
@@ -34,6 +46,7 @@ def values(changed,full):
             b,action=a['sim'][:2]
             if target.get(k) in changed:
                 action=updates[target[k]]['responses']
+            action=overrides.get(k,action)
             row.append((score[b[i]],score[action[i]]) if full or a['key'] in p['notes'] else (None,None))
         rows.append(row)
     return rows
@@ -56,12 +69,76 @@ def pairs(rows,limit=3,baseline=None):
 def report(p):
     return [len(p),*[sum(v[t]>0 for v in p.values()) for t in range(3)],sum(v[2]>1 for v in p.values())]
 
-def choice(i,q,new):
+def choice(i,q,new,third=()):
     n=q['id']
     ch=(updates[n]['responses'] if new and n in updates else axes[q['dim']]['sim'][int(q['side']=='A')])[i]
+    if n in third:ch=trial[n]['responses'][i]
     if ch=='.':return '跳过'
     if new and n==13:return q['options']['ABCD'.index(ch)]
     return ['明确乙','偏乙','中间','偏甲','明确甲'][2+score[ch]*q['sign']]
+
+def third_round(export):
+    # Same people, masks, eligibility and decision rules for all four arms.
+    total, axes_out, switches, people, sensitivity = [], [], [], [], []
+    previous = set(updates)
+    both = set(trial)
+    for full,label in [(False,'限原标注'),(True,'含外推')]:
+        old = values(previous,full)
+        new = values(previous,full,both)
+        reference = pairs(old)
+        for version,ids in [('上轮',set()),('只改03',{3}),('只改26',{26}),('两题都改',both)]:
+            rows = values(previous,full,ids)
+            comparison = pairs(rows)
+            assert comparison.keys() == reference.keys()
+            if not full:
+                expected = {'上轮':(389,433,248), '只改03':(390,430,247),
+                            '只改26':(400,433,247), '两题都改':(401,430,246)}
+                assert report(comparison)==[586,407,*expected[version]]
+            total.append([label,version,*report(comparison),*diff(rows)])
+            for (i,j),v in comparison.items():
+                before = reference[i,j]
+                if (bool(before[1]),bool(before[2])) != (bool(v[1]),bool(v[2])):
+                    switches.append([label,version,sample[i]['name'],sample[j]['name'],*before[1:],*v[1:]])
+            print(label,version,report(comparison),diff(rows))
+        for n in trial:
+            k = qs[n-1]['dim']
+            for version,rows in [('上轮',old),('本轮',new)]:
+                ans = [row[k][1] for row in rows if row[k][1] is not None]
+                axes_out.append([label,n,version,sum(x>0 for x in ans),ans.count(0),
+                                 sum(x<0 for x in ans),
+                                 sum(row[k][1] is None for row in rows),
+                                 *diff([[row[k]] for row in rows])])
+            # Leave each changed judgment out in turn, including neutral answers.
+            for i,person in enumerate(sample):
+                if old[i][k] == new[i][k]:
+                    continue
+                alternate = [row.copy() for row in new]
+                alternate[i][k] = old[i][k]
+                sensitivity.append([label,n,person['name'],*report(pairs(alternate)),*diff(alternate)])
+        for minimum,mode in [(5,'五维以上'),(3,'两版同去中间项')]:
+            p0 = pairs(old,minimum,new if minimum==3 else None)
+            p1 = pairs(new,minimum,old if minimum==3 else None)
+            assert p0.keys()==p1.keys()
+            for title,p in [('上轮',p0),('本轮',p1)]:
+                total.append([label+' · '+mode,title,*report(p),*['']*4])
+
+    for i,person in enumerate(sample):
+        for n,entry in trial.items():
+            q = qs[n-1]
+            a = axes[q['dim']]
+            belief = next(b for b in qs if b['key']==q['key'] and b['side']=='B')
+            people.append([person['name'],n,int(a['key'] in person['notes']),choice(i,belief,True),
+                           choice(i,q,True),choice(i,q,True,both),entry['changes'].get(person['name'],'')])
+    pair_names = ['可比','信念分开','行为分开','合并分开','多维分开']
+    status_names = ['双答','同向','含中间','反向']
+    export('round3-overview',['样本','方案',*pair_names,*status_names],total)
+    export('round3-axes',['样本','题','版本','行为正','行为中','行为负','跳过或未纳入',*status_names],axes_out)
+    export('round3-roles',['人物','题','原有标注','信念','上轮行为','本轮行为','改选假设'],people)
+    export('round3-pairs',['样本','方案','甲','乙','旧行为分歧维数','旧合并分歧维数','新行为分歧维数','新合并分歧维数'],switches)
+    export('round3-sensitivity',['样本','还原题','还原角色',*pair_names,*status_names],sensitivity)
+    export('answers-v3',['角色']+[str(q['id'])+' '+q['key']+q['side'] for q in qs],
+           ([p['name']]+[choice(i,q,True,both) for q in qs] for i,p in enumerate(sample)))
+
 
 def main(dest):
     dest.mkdir(exist_ok=True,parents=True)
@@ -103,6 +180,8 @@ def main(dest):
     export('diff',['人物','题目','原有标注','原版','新版','假设'],
            ([p['name'],q['id'],int(axes[q['dim']]['key'] in p['notes']),choice(i,q,False),choice(i,q,True),updates[q['id']]['reason']]
             for i,p in enumerate(sample) for q in qs if q['id'] in updates and choice(i,q,False)!=choice(i,q,True)))
+
+    third_round(export)
 
 if __name__=='__main__':
     main(Path(sys.argv[1]) if len(sys.argv)>1 else Path('trial-output'))

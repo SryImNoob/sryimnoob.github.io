@@ -1,6 +1,12 @@
 # Changelog
 
-版本号只标记已经发布到 [sryimnoob.com/philosophy](https://sryimnoob.com/philosophy/) 的测验。题目修改计划见 [review.md](review.md)，那些改动还没进任何版本。
+版本号只标记已经发布到 [sryimnoob.com/philosophy](https://sryimnoob.com/philosophy/) 的测验。题目修改计划见 [review.md](review.md)。
+
+## v0.2.0 — 2027-01-01
+
+- 第 3 题改成平台匹配或指定好友，两人等候成本一样。第 26 题换成精力充足时的合唱选择。相应的报告文案随题面更新。
+- 其余 34 题、计分方向和人格权重保持不变。旧答卷只需补答已做过的新版题，其他选择和原有跳过仍保留。
+- [第三轮复算](../../scripts/philosophy/round3.md) 记录四种方案、逐人改选和还原单个答案的影响。
 
 ## v0.1.1 — 2027-01-01
 
