@@ -174,13 +174,15 @@ function report(){
   const extras=rows.slice(15).filter(r=>r.status==='反向')
   const left=answers.indexOf(null)
   const action=left>=0?acts('missing','补答剩余 '+(36-count())+' 题 →','btn primary'):acts('jump','回看答案','btn')
+  const mottos=leaders.filter(type=>type.burn&&type.burn!==burn)
   const verdict=t?`<div class="box reportHero" style="--accent:${tint(t.id)}">
      <div><span class="tag">PHTI · ${tied?'并列主角':'NO. '+pad(t.id+1)}</span>
-     <h1>${head}</h1><p class="burn">${burn}</p>
+     <h1>${head}</h1>${mottos.map(type=>'<p class="motto">'+(tied?'「'+type.name+'」':'')+type.burn+'</p>').join('')}
+     <p class="burn">${burn}</p>
      <div class="trace">${pairLink(spot)}<span>${traceLabel(spot)}</span></div>
      </div><div class="portrait">${portrait(t.id)}</div></div>
      <div class="share"><div class="actions center">${acts('poster','保存人格卡 ↓','btn primary')}${acts('share','复制结果','btn')}</div>
-       <p class="sub">图片和复制的文字都会带上面这句吐槽。</p>
+       <p class="sub">${mottos.length?'图片和复制的文字带的是当场这句吐槽。':'图片和复制的文字都会带上面这句吐槽。'}</p>
        ${count()&&!study?.noted?acts('toStudy',study?.sent?'去补一句反馈 ↓':'去看对照 ↓'):''}</div>
      <article class="box reportPanel"><h2>怎么就说到你了？</h2>
      ${evidence.map(e=>snippet(e.r,e.text,tied?e.type:null)).join('')}
@@ -285,7 +287,7 @@ function rules(){
   <p>每题只计一个维度，按倾向记为 −2 至 +2。第 13 题用旅费去向记 ±1，动机只参与文字解读。跳过不算中立。最后三组探索维度不投票。</p>
   <p>15 组核心题分别取信念与选择的均值。每种人格有五个带方向的特征，权重依次为 3、2、2、1、1。按加权和找最贴近的类型。未答全的组不贡献分数，并列时最多展示三位主角。</p>
   <p>答全至少十组核心题且五组有净倾向，才尝试给出类型。人格和权重是创作设定，尚未经过真人样本验证。</p>
-  <p>吐槽从你答全的核心题里挑。先看信念和情境选择反差最大的一组，同样大时优先看与人格更相关的题。没有反向时，会看旅费的动机和支持人格的选择。点题号可回看、改选。分享会带上报告开头的吐槽。</p>
+  <p>报告先放这一型的固定吐槽，再放从答卷里挑出的当场吐槽。当场这句先看信念和情境选择反差最大的一组，同样大时优先看与人格更相关的题。没有反向时，会看旅费的动机和支持人格的选择。点题号可回看、改选。人格卡和复制结果带的是当场这句。</p>
   <p>默认只在当前浏览器保存进度、生成报告。答题时本机会记下每题前台用时和改选次数。看完报告后可以自愿提交这轮选择、用时和改选次数，并查看这一型有多常见、近邻和反面。近邻和反面会带上该型的一句说明，以及你这张卷为什么靠近或不合。反馈可以之后再补，也可以不填。试测与访问统计各自独立。</p>
   <p>报告末尾可以复制带版本号的答卷串，和别人对一对。有对方的答卷串时，按 15 组核心题给出总分和同向组数。只知道对方性格时，先比两型的典型画像，再看你这张卷对上这一型。对照只在本机计算，不上传。</p>
   <p>答卷使用每轮随机编号，保存在 Cloudflare D1，90 天后按日清理，供本站改进测验。清空本机不会撤回已经提交的答卷。</p>

@@ -72,6 +72,7 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;outline:no
 .report{display:grid;gap:24px}
 .reportHero{background:var(--accent);padding:clamp(22px,4vw,36px);display:grid;grid-template-columns:1.5fr 1fr;align-items:center;overflow:hidden}
 .reportHero h1{font-size:clamp(28px,4.5vw,52px);line-height:1.2;letter-spacing:-.05em;margin:18px 0 12px}
+.motto{text-wrap:balance;font-size:clamp(16px,2vw,18px);font-weight:650;line-height:1.55;margin-bottom:8px}
 .burn{text-wrap:balance;font-size:clamp(18px,2.5vw,23px);font-weight:800;line-height:1.55}
 .reportPanel{padding:clamp(20px,4vw,34px);display:grid;gap:14px}
 .reportPanel h2{font-size:22px}
