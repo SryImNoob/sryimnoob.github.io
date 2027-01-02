@@ -37,7 +37,16 @@ const donation=[
  '道理已经给互助项目打了款，手指却给自己订了票。你知道代价，而且没有假装它不存在。',
  '你保留了旅行，也给排了两年队的自己留了个位置。'
 ]
-let qs=[],answers=[],pos=0,screen='home',edit=false,timer
+let qs=[],answers=[],pos=0,screen='home',edit=false,timer,posterUrl='',posterFile=null
+const ios=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+const holdSave=()=>ios()||/MicroMessenger|QQ\//i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches
+function dropPoster(){
+  if(posterUrl)URL.revokeObjectURL(posterUrl)
+  posterUrl='';posterFile=null
+}
+function canvasBlob(canvas){
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('empty')),'image/png'))
+}
 const count=()=>answers.filter((x,i)=>valid(qs[i],x)).length
 function toast(text){
   $('#toast').textContent=text;clearTimeout(timer)
@@ -193,8 +202,27 @@ async function poster(){
   ctx.fillText(line,500,y)
   font(30,500);ctx.fillText(note,500,1132)
   font(32);ctx.fillText('sryimnoob.com/philosophy/',500,1230)
+  const blob=await canvasBlob(canvas),filename='PHTI-'+name.replace(/[\\/:*?"<>|]/g,'')+'.png'
+  dropPoster()
+  try{posterFile=new File([blob],filename,{type:'image/png'})}catch{posterFile=blob}
+  posterUrl=URL.createObjectURL(blob)
+  if(holdSave()){
+    const canShare=!!navigator.canShare?.({files:[posterFile]})
+    pop('保存人格卡',`<div class="dlgBody posterSave">
+      <img class="posterPreview" src="${posterUrl}" alt="${name}的人格卡">
+      <p>长按图片，选择「存储图像」或「添加到照片」。</p>
+      <div class="actions center">${canShare?acts('sharePoster','存储或分享','btn primary'):''}${acts('close','关闭')}</div>
+    </div>`)
+    return
+  }
   const link=document.createElement('a')
-  link.download='PHTI-'+name+'.png';link.href=canvas.toDataURL();link.click()
+  link.download=filename;link.href=posterUrl;link.click()
+  setTimeout(dropPoster,4000)
+}
+async function sharePoster(){
+  if(!posterFile)return
+  try{await navigator.share({files:[posterFile],title:'PHTI 人格卡'})}
+  catch(err){if(err?.name!=='AbortError')toast('可以长按图片保存到相册。')}
 }
 function openBook(){
   pop('16 种哲学怪人',types.map(t=>`<details><summary>${pad(t.id+1)}　${t.name}</summary>
@@ -238,8 +266,10 @@ document.addEventListener('click',async e=>{
     try{await navigator.clipboard.writeText(text);toast('结果已复制，发给你的共犯吧。')}catch{pop('复制这段结果','<p>'+text+'</p>')}break
   }
   case 'poster':try{await poster()}catch{toast('保存失败，可以截屏或复制结果。')}break
+  case 'sharePoster':try{await sharePoster()}catch{toast('可以长按图片保存到相册。')}break
  }
 })
+modal.addEventListener('close',dropPoster)
 async function init(){
  const r=await fetch('./questions.json')
  if(!r.ok)throw Error('题库加载失败')

@@ -131,6 +131,8 @@ dialog::backdrop{background:#211e2099}
   .axis{font-size:13px}
   footer small{margin-left:0}
 }
+.posterSave{display:grid;gap:14px;justify-items:center;text-align:center}
+.posterPreview{width:min(100%,280px);max-height:52svh;height:auto;object-fit:contain;border:var(--line);border-radius:12px;display:block;background:var(--bg);-webkit-touch-callout:default}
 .jumpItem{display:block;width:100%;min-height:46px;text-align:left;border-bottom:1px solid #dfdace;font-size:15px}
 .jumpItem:hover{background:#fff0af}
 .jumpItem + .btn{margin-top:20px}
